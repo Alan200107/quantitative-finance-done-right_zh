@@ -1,0 +1,106 @@
+// 安装 Playwright 后执行 node tests/browser.cjs，CHROME_PATH 可指定本机 Chrome。
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const fs = require("node:fs");
+const {pathToFileURL} = require("node:url");
+const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+async function regression() {
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--disable-background-networking']});
+  try {
+    for (const width of [1360,390,320]) {
+      const context=await browser.newContext({viewport:{width,height:width===1360?950:846},offline:true});
+      const p=await context.newPage(), errors=[];
+      p.on("pageerror",e=>{errors.push(e.message);console.error(e.message)});
+      p.setDefaultTimeout(3500);
+      async function capture(name){
+        if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,name+width+'.png')})
+      }
+      await p.goto(url);
+      await p.waitForSelector('.item');await capture('home');
+      assert.equal(await p.locator('.item').count(),28);
+      await p.locator('[data-group=star]').click();
+      assert.equal(await p.locator('.item:visible').count(),12);
+      await p.locator('[data-group=all]').click();
+      await p.locator('.item[href="#ch1"]').click();
+      await p.waitForSelector('#ch1');await capture('reader');
+      const exportDownload=p.waitForEvent('download');
+      await p.locator('[data-export="1"]').click();
+      assert.equal((await exportDownload).suggestedFilename(),'Quant-1.md');
+      await p.locator('nav a[href="#project"]').click();
+      await p.locator('#A details').first().locator('summary').click();
+      const before=p.waitForEvent('download');
+      await p.locator('[download="A.py"]').click();
+      assert.equal(fs.readFileSync(await (await before).path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/A.py'),'utf8'));
+      await p.goto(url+'#ch1'); await p.locator('#ch1').waitFor();
+      await p.locator('#quiz1 [data-opt]').first().click();
+      assert(await p.locator('.feedback').first().textContent());
+      await p.locator('[data-pin]').first().click();
+      await p.locator('[data-read]').first().click();
+      await p.locator('#note').fill('验收记录 <模拟> & 数字');
+      await p.locator('[data-days="3"]').click();
+      await p.reload();await p.waitForSelector('#ch1');
+      assert.equal(await p.locator('[data-read]').first().getAttribute('aria-pressed'),'true');
+      assert.equal(await p.locator('#note').inputValue(),'验收记录 <模拟> & 数字');
+      assert(await p.locator('.feedback').first().textContent());
+      await p.locator('nav a[href="#review"]').click();
+      await p.waitForSelector('[data-clear]');
+      assert.equal(await p.locator('.record').count()>=3,true);
+      await p.locator('#find').click();await p.locator('#keywords').fill('行业中性');
+      await p.locator('#results a').first().click();await p.waitForSelector('.chapter-toc',{state:'attached'});
+      if(width<900){await p.locator('#chapMenu').click();await p.locator('.chapter-toc').waitFor();await p.locator('#chapMenu').click()}
+      await p.waitForTimeout(100);await capture('search');
+      const stats=await p.evaluate(async()=>{
+        const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','weeks','first','interview','index','sample','solution','reverse','A','B','C']);
+        function check(key){
+          document.querySelectorAll('details').forEach(e=>e.open=true);
+          if(document.documentElement.scrollWidth>innerWidth+2)issues.push([key,'page overflow',document.documentElement.scrollWidth]);
+          document.querySelectorAll('[id]').forEach(e=>ids.add(e.id));
+          document.querySelectorAll('a[href^="#"]').forEach(e=>links.add(e.hash.slice(1)));
+          for (const a of document.querySelectorAll('a[download]')) {
+            if(!a.href.startsWith('data:')||a.href.endsWith('undefined'))issues.push([key,'download',a.download])
+          }
+          for(const el of document.querySelectorAll('p, h3, h2, .text, .item, .topic, .unit, .answers button, .barinner, .body, .lab, summary')){
+            if(el.closest('td,th,pre'))continue;
+            if(el.scrollWidth>el.clientWidth+3&&el.clientWidth)issues.push([key,'overflow',el.tagName,el.textContent.slice(0,38),el.scrollWidth-el.clientWidth]);
+          }
+          const body=document.querySelector('main').innerText;
+          if(/undefined|NaN|@@F|%%FRAG|\\mathrm|\$\$/.test(body))issues.push([key,'token',body.match(/.{0,16}(undefined|NaN|@@F|%%FRAG|\\mathrm|\$\$).{0,16}/)?.[0]]);
+        }
+        let count=0,m=0;
+        function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
+        for(const id of ['home','routes','project','practice','review'])open(id);
+        for(let i=1;i<=28;i++){
+          open('ch'+i);
+          if(document.querySelectorAll('.topic').length!==6||document.querySelectorAll('.quiz').length!==3||document.querySelectorAll('.drill').length!==2)issues.push([i,'content']);
+          const shown=document.querySelector('#code'+i+' pre code').textContent.trim();
+          const embedded=new TextDecoder().decode(Uint8Array.from(atob(document.querySelector('#code'+i+' [download]').href.split(',')[1]),c=>c.charCodeAt(0))).trim();
+          if(shown!==embedded)issues.push([i,'display code differs']);
+          const knob=document.getElementById('knob');
+          for(const v of [knob.min,knob.max]){knob.value=v;knob.dispatchEvent(new Event("input"));if(/NaN|Infinity/.test(document.getElementById('lab'+i).innerHTML))issues.push([i,'lab']);}
+          document.getElementById('restore').click();
+          for(const q of document.querySelectorAll('.quiz')){
+            q.querySelector('button').click();count++;
+            if(!q.querySelector('.feedback').textContent||q.querySelectorAll('.right').length!==1)issues.push([i,'quiz']);
+          }
+          m+=document.querySelectorAll('math').length;
+          document.querySelector('[data-retry]').click();
+        }
+        for(const id of links)if(!ids.has(id))issues.push(['missing',id]);
+        return {count,m,links:links.size,issues};
+      });
+      console.log(width,JSON.stringify(stats).slice(0,1500));
+      await p.goto(url+'#lab11');await p.waitForSelector('#lab11');await p.waitForTimeout(150);await capture('lab');
+      assert.match(await p.locator('#yval').textContent(),/2\.218/);
+      await p.goto(url+'#s1.1.1');await p.waitForSelector('#ch1');await p.waitForTimeout(130);await capture('math');
+      await p.locator('#theme').click();await capture('dark');
+      await p.goto(url+'#sample');await p.waitForSelector('#sample');
+      const [out]=await Promise.all([p.waitForEvent('download'),p.locator('[download="daily_pnl.csv"]').click()]);
+      assert.equal(fs.readFileSync(await out.path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/audit/daily_pnl.csv'),'utf8'));
+      assert.deepEqual(errors,[]);
+      if(stats.issues.length)process.exitCode=1;
+      await context.close();
+    }
+  }finally{await browser.close()}
+}
+regression().catch(e=>{console.error(e);process.exitCode=1});
