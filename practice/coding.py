@@ -1,4 +1,6 @@
-"""现场编程。不要读答案，先写小表预期，再运行 python practice/check_coding.py。"""
+"""先写小表预期，再按题号验收，例如 python practice/check_coding.py --task 2。
+四笔机会已验收可跳过题 1，分别用 --task 2 和 --task 3。三题都写完才运行全套。
+"""
 
 
 def revisions(rows, cutoff):

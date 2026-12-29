@@ -99,6 +99,8 @@ python practice/check_basics.py
 
 当前 75 个正文小节沿用原地址。早期 28 章按[原章号与小节映射](source/legacy.json)自动跳转，每串六位数字依次表示原六节的目标节号。例如 `#s2.1.2` 转至 `#sT2.1`，`#sT2.4` 保持原位。进度首次从 `quantzh.reader.2` 或更早的 `.1` 复制到 `.3`，旧记录不改写。合并章节的笔记按原章号拼接，复习取最早日期，答题记录只迁移新版保留的题目。旧版记录仍保留在原浏览器中。[查阅上一版完整目录与源码](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/997f42dd4ef61527fe839fa41cc741f44638f9f1)。
 
+旧记录没有教材版本。[我的复习](https://alan200107.github.io/quantitative-finance-done-right_zh/#review)会把已勾选且题面或验收要求有变的小节单列为「旧版已读 · 待复测」。在原小节末尾确认后再计入已读。已用新版验过的可直接确认。代码示例更新和乱序选做题仅供回查。笔记、自评分、收藏、诊断答案和复习日期保留。
+
 ## 三个项目的基准脚本
 
 | 项目 | 交付与复核 |

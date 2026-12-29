@@ -368,6 +368,53 @@ async function regression() {
         await p.locator('#quick textarea').fill('本页临时内容');
         assert.equal(await p.evaluate(()=>localStorage.getItem('quantzh.reader.3')),damaged);
         console.log('旧标签页与损坏记录保护、分开导出通过');
+
+        // 无内容版本的旧记录。修订题须手动确认，选做题和代码示例不能重置阅读进度。
+        const prior={done:{'6.2':true,'6.3':true,'8.4':true,panel3:true,factors2:true},
+          notes:{screen:'旧自评 7/8',factors2:'旧验算 <HAC>'},pins:{factors2:true},
+          answers:{'1-0':2},due:{R6:12345},started:'#factors2'};
+        await p.evaluate(s=>localStorage.setItem('quantzh.reader.3',JSON.stringify(s)),prior);
+        await p.reload();
+        await p.goto(url+'#review');
+        await p.locator('a.record[href="#factors2"]').waitFor();
+        assert.match(await p.locator('#main .task b').innerText(),/2 \/ 75 .*1 \/ 24 .*已答 1 题/);
+        const [,before]=await download(p);
+        assert.match(before,/\[ \] 6\.2 .*待复测/);
+        assert.match(before,/\[x\] 8\.4 /);
+        for(const value of ['待复测 近共线','旧验算 <HAC>','旧自评 7/8','#versions','#codeR8'])assert.ok(before.includes(value));
+        await p.locator('details:has([data-checked="versions"]) summary').click();
+        await p.locator('[data-checked="versions"]').click();
+        await p.locator('a.record[href="#factors2"]').click();
+        const read=p.locator('#factors2 [data-read]');
+        assert.match(await read.innerText(),/复测后确认/);
+        await p.locator('#factors2 [data-pin]').click();
+        await p.locator('#factors2 [data-pin]').click();
+        await p.reload();
+        assert.equal(await read.getAttribute('aria-pressed'),'false');
+        await read.click();
+        await p.reload();
+        assert.equal(await read.getAttribute('aria-pressed'),'true');
+        await p.goto(url+'#review');
+        await p.locator('a.record[href="#s6.2"]').click();
+        await p.locator('[data-read="6.2"]').click();
+        await p.reload();
+        const savedNow=await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.3')));
+        for(const key of ['done','pins','answers','notes','due'])assert.deepEqual(savedNow[key],prior[key]);
+        assert.deepEqual(savedNow.recheck,{codeR8:true,screen:true});
+        await p.goto(url+'#screen');
+        assert.match(await p.locator('#screen .aside').innerText(),/旧自评只作历史记录/);
+        assert.equal(await p.locator('#screen textarea').inputValue(),'旧自评 7/8');
+        assert.equal(await p.locator('#screen details[open]').count(),0);
+        await p.goto(url+'#review');
+        const [,after]=await download(p);
+        assert.ok(!after.includes('待复测')&&after.includes('[x] 6.2')&&after.includes('旧验算 <HAC>'));
+        await p.locator('#find').click();
+        await p.locator('#keywords').fill('核对 C.py 单次切分');
+        assert.equal(await p.locator('#results a[href="#sM1.4"]').count(),1);
+        await p.locator('#keywords').fill('加入乘积项在验证期');
+        assert.equal(await p.locator('#results a[href="#sM1.4"]').count(),0);
+        await p.locator('#close').click();
+        console.log('旧读数与复测分开、逐项确认、笔记和导出、搜索隐藏答案通过');
       }
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;
