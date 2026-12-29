@@ -1,4 +1,4 @@
-from math import isclose
+from math import isclose, isfinite
 from statistics import mean, correlation
 
 ids, x = "甲乙丙丁", [3, 1, -1, -3]
@@ -10,12 +10,20 @@ sector, market = [1, 1, 2, 2], [0]*4
 def ranks(v):
     return [sum(b < a for b in v) + (v.count(a)+1)/2 for a in v]
 
+def check_pairs(a, b):
+    if len(a) != len(b) or any(v is None or not isfinite(v) for col in (a, b) for v in col):
+        raise ValueError("得分和收益必须等长、完整且有限")
+
 def ic(a, b):
+    check_pairs(a, b)
     if min(len(set(a)), len(set(b))) < 2:
         return None
     return correlation(ranks(a), ranks(b))
 
 def evaluate(asset_ids, scores, returns, group):
+    check_pairs(scores, returns)
+    if not len(asset_ids) == len(set(asset_ids)) == len(scores) == len(group):
+        raise ValueError("每只证券恰好一行，行业和得分须对齐")
     groups = set(group)
     w = [0.0]*len(group)
     xy = xx = 0

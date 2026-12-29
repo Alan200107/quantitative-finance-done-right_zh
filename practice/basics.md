@@ -49,7 +49,7 @@ for row, letter in [(2, "A"), (3, "B")]:
 
 **先会看表。** 在原有打印语句下试 `print(grid.columns)`、`print(grid.shape)`、`print(grid["day"] == 1)`。单列比较会逐行产生真假值。把这一列真假值放进 `grid.loc[条件, ["asset", "weight"]]`，查看第 1 日持仓。`grid["day"]` 是一列，`grid[["day", "asset"]]` 是一张两列表。
 
-**动手。** 写 `attach(grid, quotes)`。先检查两张表，键的任何一部分为空就抛 `ValueError`。用 `isna()` 看每个位置是否缺失。对二维表调用一次 `any()` 得到每列的判断，需要再合并成一个真假值才能用于 `if`。
+**动手。** 写 `attach(grid, quotes)`。两表任一键含空值就抛 `ValueError`。逐列用 `isna().any()` 查缺失。空字符串或纯空格也不能作键，用 `astype("string").str.strip()` 检查去掉空格后是否为空，保留原列用于连接。
 
 用 `DataFrame.merge` 按两个键左连接。选好 `on`、`how` 和 `validate`，要求两边各自每键至多一行，保留左表行序和全部原列，末尾加 `ret`。禁止用零代替缺失收益。运行 `python practice/check_basics.py --task 2`，再用 `quotes.iloc[::-1]` 颠倒行情，肉眼核对四行结果。
 

@@ -4,7 +4,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 
-from cases import COST, FOLDS, MODELS, score
+from cases import COST, FOLDS, MODELS, score, validate_scores
 
 
 def fit_predict(history, query, name):
@@ -22,6 +22,7 @@ def fit_predict(history, query, name):
 
 
 def metrics(rows, name):
+    validate_scores(rows, name)
     brier = ((rows[name] - rows.win)**2).mean()
     ranked = rows.assign(key=rows[name].round(10)).sort_values(
         ["day", "key", "asset"], ascending=[True, False, True])

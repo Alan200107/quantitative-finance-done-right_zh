@@ -145,6 +145,63 @@ def check_book(work):
             assert position in ('0','1','2') and legacy[old][0]==c['n'],q['key']
     print('旧版 28 章、168 个小节的迁移目标完整')
 
+def research_checks(work):
+    """用手造短表查窗口、排名、分母与选型。无需读取任何留出数据。"""
+    with redirect_stdout(StringIO()):
+        def example(name):
+            return run_path(str(root/'examples'/f'{name}.py'))
+        net, split, cross, search = map(example, ('core01', 'core02', 'core03', 'core05'))
+    assert net['audit'](set(), 1) == (0, None, 0)
+    assert math.isclose(net['before'], 19.44) and math.isclose(net['after'], 16.2)
+    # 不改变最初训练集，让扩展窗胜出。重训时若误删开头 20 条，将得到 66/94。
+    known = split['ready']
+    y = {d: -1 if 81 <= d <= 94 else 1 for d in known}
+    assert [split['mature'](t)[-1] for t in (200, 201, 241, 271)] == [93, 94, 114, 129]
+    p = split['pred']
+    chosen = min(p, key=lambda k: sum((p[k]-y[d])**2 for d in split['val']))
+    assert chosen == 'all' and split['predict'](y, known, chosen) == 86/114
+    assert split['predict'](y, known, 20) == 1
+
+    def reject(fn, *args):
+        try:
+            fn(*args)
+        except ValueError:
+            return
+        raise AssertionError((fn.__name__, args))
+    for rank in (cross['ic'], run_path(str(root/'projects/A.py'))['rank_ic']):
+        assert rank([], []) is None and rank([1, 1], [1, 2]) is None
+        assert math.isclose(rank([1, 1, 3], [1, 2, 3]), math.sqrt(.75))
+        reject(rank, [1, math.nan, 3], [1, 2, 3])
+        reject(rank, [1, 2], [None, 3])
+        reject(rank, [1], [2, 3])
+    reject(cross['evaluate'], 'AA', [1, 2], [0, 10], [0, 0])
+    reject(cross['evaluate'], 'AB', [1, 2], [0, 10], [0])
+
+    # 完全相关时每轮最大值就是公共冲击。101 轮应有 96 轮不超过该分位。
+    rng = Random(12)
+    common = [rng.gauss(0, 1) for _ in range(101*101)][::101]
+    cutoff = search['contest'](1, repeats=101)[2]
+    assert sum(v <= cutoff for v in common) == 96
+
+    # 只复用项目 C 日历，手填标签和概率，检查 240 行总数掩盖重复证券的情况。
+    sample = work/'mock_calendar'
+    folder = sample/'results_C'
+    folder.mkdir(parents=True)
+    file = folder/'predictions.csv'
+    data = [f'{day},{asset},1,0.5,1' for day in range(811, 1107, 5) for asset in 'ABCD']
+    header = 'day,asset,win,additive,tree\n'
+    file.write_text(header + '\n'.join(data))
+    assert '240 -0.25' in run(sample, 'examples/M1.py')
+    for bad in (data[0], '811,B,1,nan,1', '811,B,2,0.5,1'):
+        file.write_text(header + '\n'.join([data[0], bad] + data[2:]))
+        try:
+            run(sample, 'examples/M1.py')
+        except subprocess.CalledProcessError as e:
+            assert 'ValueError' in e.stderr
+        else:
+            raise AssertionError(bad)
+    print('空仓分母、扩展窗重训、并列与缺失、经验分位和 M1 机会表通过')
+
 def math_checks():
     """用短表检查教材边界，独立于项目的选型与留出结果。"""
     with redirect_stdout(StringIO()):
@@ -218,6 +275,7 @@ def math_checks():
 
 def validate(work):
     check_book(work)
+    research_checks(work)
     math_checks()
     file='examples/core04.py'
     assert '4.9200' in run(work,file)

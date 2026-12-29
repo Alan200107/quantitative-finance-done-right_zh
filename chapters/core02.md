@@ -28,7 +28,7 @@
 按股票、指标和归属期做 `LEFT JOIN`，两个时间条件写进 `ON`。连接后共 $1+1+1+2=5$ 行。假定每版都是完整快照，按**决策编号**分组取版本号最大的一行，剩四行。
 
 - 把时间条件移到 `WHERE`，决策 1 会消失，覆盖率从 3/4 虚高到 3/3。
-- 只查公开时间，总行数仍对，决策 3 却提前读到 9。
+- 只查公开时间，连接结果增至 6 行。取每组第一行后仍是 4 行，决策 3 却提前读到 9。
 
 同样要恢复当日名单。三只股票等额买入，收益为 +10%、0、−60%（含退市结算），组合收益是 −16.67%。按今天的名单剔除退市股，就会误报 +5%。
 
@@ -128,10 +128,14 @@ train, ready, final = (mature(2*d+1) for d in (100, 120, 135))
 assert [train[-1], ready[-1], final[-1]] == [94, 114, 129]
 y = {t: 1 if t <= 80 else -1 for t in final}
 val = [t for t in ready if t >= 100]
-pred = {n: mean(y[t] for t in train[-n:]) for n in (20, 94)}
+def predict(labels, known, window):
+    dates = known if window == "all" else known[-window:]
+    return mean(labels[t] for t in dates)
+
+pred = {n: predict(y, train, n) for n in (20, "all")}
 loss = {n: mean((p-y[t])**2 for t in val) for n, p in pred.items()}
 window = min(loss, key=loss.get)
-frozen = mean(y[t] for t in ready[-window:])  # 第 120 日重训
+frozen = predict(y, ready, window)  # 第 120 日重训
 test = [t for t in final if 120 <= t <= 129]
 assert window == 20 and frozen == -1 and len(test) == 10
 assert mean((frozen-y[t])**2 for t in test) == 0
@@ -145,7 +149,7 @@ assert z(a[:2]) == z(b[:2]) == 1
 assert z(a) < 0 < z(b)  # 故意引入未来值，确认会翻转
 ```
 
-改成 900 后只有决策 4 会变。短窗、长窗验证误差分别为 0.36、2.90 bp²。第 120 日用信号日 95–114 的标签重训，预测为 −1 bp。这里人为设定第 80 日后所有标签相同，所以十天测试误差恰为零。
+改成 900 后只有决策 4 会变。短窗、扩展窗验证误差分别为 0.36、2.90 bp²。第 120 日用信号日 95–114 的标签重训，预测为 −1 bp。此后标签也全是 −1，故测试误差为零。若扩展窗胜出，重训须用全部 114 条。把 94 写死会误删最早 20 条。
 
 ## 变式练习
 

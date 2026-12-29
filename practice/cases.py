@@ -34,6 +34,17 @@ def panel(seed=2027, *, holdout=False, drift=True):
     return pd.DataFrame(rows, columns=cols)
 
 
+def validate_scores(rows, name):
+    """本练习每日 A–D 各一笔。评分前拦住重复机会和缺失值。"""
+    if (rows.empty or rows.day.isna().any() or not rows.asset.isin(list("ABCD")).all()
+            or rows.duplicated(["day", "asset"]).any() or not rows.groupby("day").size().eq(4).all()):
+        raise ValueError("每个信号日必须有 A、B、C、D 各一笔")
+    if not rows.win.isin([0, 1]).all():
+        raise ValueError("每笔机会都需要成熟的 0/1 标签")
+    if rows[name].isna().any() or not rows[name].between(0, 1).all():
+        raise ValueError("每笔机会都需要 0 到 1 之间的概率")
+
+
 def score(history, block, fit_predict):
     """每个候选单独拟合。传给预测器的待评分行只含两个特征。"""
     out = block.copy()

@@ -1,7 +1,7 @@
 from itertools import product
 from statistics import NormalDist
 from random import Random
-from math import sqrt
+from math import ceil, sqrt
 
 configs = list(product([5, 10, 20, 40, 60],
                        ["raw", "winsor", "trim", "rank"],
@@ -24,7 +24,7 @@ def contest(rho, repeats=3000):
     maxima.sort()
     return (sum(v > single for v in maxima)/repeats,
             sum(v > adjusted for v in maxima)/repeats,
-            maxima[int(0.95*repeats)-1])
+            maxima[ceil(0.95*repeats)-1])
 
 for rho in (0, 0.5, 1):
     raw, corrected, cutoff = contest(rho)

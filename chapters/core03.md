@@ -74,10 +74,10 @@ $$
 
 ## 动手实现
 
-先写按编号配对和平均秩，再写分组函数。下单时按得分升序排，同分按资产编号升序排，做空首只、做多末只。组内全同分则保留该组预算。
+**先查样本，再排名。** 同一天把同一只股票录两次，可能同时买它、卖它，凭空赚到两行收益之差。按决策时可见的得分确定名单，留存无信号记录。入选样本若缺事后收益，先查结算，不能事后删股重排。成交按得分升序，同分按编号升序，空首只、多末只。全同分则留空该组预算。
 
 ```python
-from math import isclose
+from math import isclose, isfinite
 from statistics import mean, correlation
 
 ids, x = "甲乙丙丁", [3, 1, -1, -3]
@@ -89,12 +89,20 @@ sector, market = [1, 1, 2, 2], [0]*4
 def ranks(v):
     return [sum(b < a for b in v) + (v.count(a)+1)/2 for a in v]
 
+def check_pairs(a, b):
+    if len(a) != len(b) or any(v is None or not isfinite(v) for col in (a, b) for v in col):
+        raise ValueError("得分和收益必须等长、完整且有限")
+
 def ic(a, b):
+    check_pairs(a, b)
     if min(len(set(a)), len(set(b))) < 2:
         return None
     return correlation(ranks(a), ranks(b))
 
 def evaluate(asset_ids, scores, returns, group):
+    check_pairs(scores, returns)
+    if not len(asset_ids) == len(set(asset_ids)) == len(scores) == len(group):
+        raise ValueError("每只证券恰好一行，行业和得分须对齐")
     groups = set(group)
     w = [0.0]*len(group)
     xy = xx = 0

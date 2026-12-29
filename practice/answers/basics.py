@@ -16,8 +16,10 @@ def lookup(rows):
 def attach(grid, quotes):
     keys = ["day", "asset"]
     for table in (grid, quotes):
-        if table[keys].isna().any().any():
-            raise ValueError("日号和证券代码都必须给出")
+        for key in keys:
+            values = table[key].astype("string").str.strip()
+            if values.isna().any() or values.eq("").any():
+                raise ValueError("日号和证券代码都必须给出")
     return grid.merge(quotes, on=keys, how="left", validate="one_to_one", sort=False)
 
 

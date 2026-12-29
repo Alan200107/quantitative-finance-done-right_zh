@@ -17,10 +17,17 @@ assert mse(4, 0) == 0 and mse(4, 4) == 1
 print(mse(3, 0), mse(4, 0), mse(4, 4))
 
 path = Path("results_C/predictions.csv")
-if path.exists():
+if __name__ == "__main__" and path.exists():
     with path.open(encoding="utf-8") as f:
         test = list(csv.DictReader(f))
+    expected = {(d, a) for d in range(811, 1107, 5) for a in "ABCD"}
+    if len(test) != len(expected) or {(int(r["day"]), r["asset"]) for r in test} != expected:
+        raise ValueError("日期或证券缺失、重复，检查原始机会表")
+    if any(r["win"] not in ("0", "1") for r in test):
+        raise ValueError("全体机会都要有成熟的 0/1 标签")
     def loss(model):
+        if not all(0 <= float(r[model]) <= 1 for r in test):
+            raise ValueError("概率须在 0 到 1 之间")
         return mean((float(r[model])-int(r["win"]))**2 for r in test)
     delta = loss("tree") - loss("additive")
     print(len(test), round(delta, 4))

@@ -42,10 +42,14 @@ train, ready, final = (mature(2*d+1) for d in (100, 120, 135))
 assert [train[-1], ready[-1], final[-1]] == [94, 114, 129]
 y = {t: 1 if t <= 80 else -1 for t in final}
 val = [t for t in ready if t >= 100]
-pred = {n: mean(y[t] for t in train[-n:]) for n in (20, 94)}
+def predict(labels, known, window):
+    dates = known if window == "all" else known[-window:]
+    return mean(labels[t] for t in dates)
+
+pred = {n: predict(y, train, n) for n in (20, "all")}
 loss = {n: mean((p-y[t])**2 for t in val) for n, p in pred.items()}
 window = min(loss, key=loss.get)
-frozen = mean(y[t] for t in ready[-window:])  # 第 120 日重训
+frozen = predict(y, ready, window)  # 第 120 日重训
 test = [t for t in final if 120 <= t <= 129]
 assert window == 20 and frozen == -1 and len(test) == 10
 assert mean((frozen-y[t])**2 for t in test) == 0

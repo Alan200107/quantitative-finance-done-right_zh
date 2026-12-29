@@ -42,6 +42,10 @@ def check_attach(work):
             tables[i] = table.copy()
             tables[i].loc[0, col] = None
             rejects(work.attach, tables, side + "表空键 " + col)
+        for blank in ("", "  "):
+            tables[i] = table.copy()
+            tables[i].loc[0, "asset"] = blank
+            rejects(work.attach, tables, side + "表空白证券代码")
     print("通过　2　左表行序、缺报价、重复键和空键")
 
 

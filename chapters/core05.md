@@ -86,13 +86,13 @@ $$
 
 ## 动手实现
 
-对同一批最大值，分别用单项门槛和 Bonferroni 门槛计数。固定种子后，相关系数为 0.5 时，模拟误报率约从 57.5% 降至 2.3%。
+对同一批最大值，用单项门槛和 Bonferroni 门槛计数。相关系数为 0.5 时，模拟误报率从约 57.5% 降至 2.3%。经验 95% 分位取累计比例首次达到 95% 的值。若模拟 101 次，应取第 96 小的值。
 
 ```python
 from itertools import product
 from statistics import NormalDist
 from random import Random
-from math import sqrt
+from math import ceil, sqrt
 
 configs = list(product([5, 10, 20, 40, 60],
                        ["raw", "winsor", "trim", "rank"],
@@ -115,7 +115,7 @@ def contest(rho, repeats=3000):
     maxima.sort()
     return (sum(v > single for v in maxima)/repeats,
             sum(v > adjusted for v in maxima)/repeats,
-            maxima[int(0.95*repeats)-1])
+            maxima[ceil(0.95*repeats)-1])
 
 for rho in (0, 0.5, 1):
     raw, corrected, cutoff = contest(rho)

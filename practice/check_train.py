@@ -6,7 +6,7 @@ from statistics import mean
 import numpy as np
 import pandas as pd
 
-from cases import FOLDS, FROZEN, MODELS, STATES, TEST, VALID, panel, score
+from cases import FOLDS, FROZEN, MODELS, STATES, TEST, VALID, panel, score, validate_scores
 
 
 def check_fit(history, block):
@@ -38,6 +38,7 @@ def check_metrics(lab, rows):
     """单独用 Python 排名和计数，避开 pandas 索引对齐的共同错误。"""
     result = {}
     for name in MODELS:
+        validate_scores(rows, name)
         wins = 0
         for _, day in rows.groupby("day"):
             bets = sorted(day.to_dict("records"), key=lambda r: (-round(r[name], 10), r["asset"]))[:2]
@@ -54,7 +55,21 @@ def report(lab, rows):
     for name, (loss, coverage, net) in result.items():
         print(f"{name:6}  Brier {loss:.8f}  覆盖 {coverage:.0%}  bp/机会 {net:+.5f}")
     print(f"每日随机选二的期望 {(9*rows.win.mean()-6)/2:+.5f} bp/机会，空仓 0")
-    return min(MODELS, key=lambda m: result[m][0])
+    return result
+
+
+def check_opportunities(lab):
+    rows = pd.DataFrame(dict(day=[606]*4, asset=list("ABCD"), win=[1, 0, 0, 0],
+                             linear=[.9, .8, .7, .6]))
+    np.testing.assert_allclose(lab.metrics(rows.copy(), "linear"), [.375, .5, -.75])
+    # 复制 A 挤掉 B 后仍有四行，若不检查就会把亏损写成 +1.5 bp/机会。
+    for bad in (rows.iloc[[0, 0, 2, 3]], rows.iloc[:-1], rows.assign(linear=np.nan),
+                rows.assign(win=[1, np.nan, 0, 0]), rows.assign(linear=1.01)):
+        try:
+            lab.metrics(bad.copy(), "linear")
+        except ValueError:
+            continue
+        raise AssertionError("检查 metrics 是否保留了 validate_scores，不能重复计分或跳过缺失行")
 
 
 def main(lab, test):
@@ -63,6 +78,7 @@ def main(lab, test):
     block = dev[dev.day.isin(FOLDS[0])]
     check_fit(history, score(history, block, lab.fit_predict))
     print("首折三种拟合通过")
+    check_opportunities(lab)
     tied = block.assign(**{m: 0.5 for m in MODELS}, win=block.asset.isin(["A", "B"]).astype(int))
     check_metrics(lab, tied.sample(frac=1, random_state=1))
     print("同分排序与净额通过")
@@ -86,7 +102,8 @@ def main(lab, test):
     alternate = check_metrics(lab, other)
     assert other_winner == min(MODELS, key=lambda m: alternate[m][0]), "扰动后也要按开发期择优"
     print("开发期逐行合并")
-    assert winner == report(lab, out), "按全体验证行 Brier 选型"
+    dev_scores = report(lab, out)
+    assert winner == min(MODELS, key=lambda m: dev_scores[m][0]), "按全体验证行 Brier 选型"
     print("开发期锁定", winner)
     if not test:
         print("写下模型、费用、排名和预期后再加 --test。")

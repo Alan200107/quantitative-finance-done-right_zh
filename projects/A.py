@@ -108,6 +108,8 @@ def rank_ic(x, y):
         return [order.index(a) + (order.count(a)+1)/2 for a in v]
     if len(x) != len(y):
         raise ValueError("配对数量不符")
+    if any(v is None or not math.isfinite(v) for col in (x, y) for v in col):
+        raise ValueError("得分和收益必须完整且有限，先核对样本和结算")
     if min(len(set(x)), len(set(y))) < 2:
         return None
     m = (len(x)+1)/2
