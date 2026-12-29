@@ -1,4 +1,4 @@
-"""项目 A · 行业月收益归因。填完四个函数后运行 python practice/factors.py。"""
+"""项目 A · 行业月收益归因。完成四项检查后运行 python practice/factors.py。"""
 import numpy as np
 import pandas as pd
 
@@ -10,12 +10,21 @@ def design(data: pd.DataFrame, names: tuple[str, ...]):
     raise NotImplementedError("1. 构造 X、y")
 
 
+def _basis(X):
+    """OLS 和 HAC 共用。返回原 X 的左逆 P (p,n) 与正交基 U (n,p)。"""
+    # 按列最大绝对值缩放，再用 np.linalg.svd(..., full_matrices=False)。
+    # n <= p、非有限数、全零列或缩放后数值秩不足都抛 ValueError。
+    # 秩阈值为 np.finfo(float).eps * max(n, p) * 最大奇异值。
+    # 恢复原单位时将左逆的每行除以对应列的尺度。禁止对 X.T @ X 直接求逆。
+    raise NotImplementedError("2a. 为两次计算准备稳定的左逆与正交基")
+
+
 def ols(X, y):
     """返回 beta (p,)、resid (n,)、常规协方差矩阵 (p,p)。"""
     n, p = X.shape
-    # 用 np.linalg.lstsq 求系数与秩。n <= p 或秩不足时抛出 ValueError。
-    # 提示：resid 要逐月计算。用 @ 做矩阵乘法，.T 转置。
-    raise NotImplementedError("2. 拟合 OLS，估计常规协方差")
+    P, U = _basis(X)
+    # 用 P 求系数、用 U 投影求残差，用 P @ P.T 构造常规协方差。
+    raise NotImplementedError("2b. 拟合 OLS，估计常规协方差")
 
 
 def hac_cov(X, resid, lag):
@@ -23,7 +32,8 @@ def hac_cov(X, resid, lag):
     n, p = X.shape
     if not isinstance(lag, (int, np.integer)) or not 0 <= lag < n:
         raise ValueError("lag 必须是 0 到 n-1 的整数")
-    # 提示：resid[:, None] 把残差变成 (n,1)。
+    P, _ = _basis(X)
+    # 在 P.T * resid[:, None] 上算各阶交叉乘积，勿再左右乘逆矩阵。
     # 单算零阶项，再让 k 从 1 到 lag，配对第 k 行起和倒数第 k 行之前的记录。
     raise NotImplementedError("3. 在同一组残差上计算 HAC")
 

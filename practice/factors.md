@@ -20,28 +20,39 @@ python practice/factor_data.py
 python practice/check_factors.py
 ```
 
-默认是 120 个月的教学模拟。每行一个连续自然月，收益都用小数，展示时乘 $10^4$ 才是 bp。把 `practice/factors.py` 里的 `design` 和 `ols` 写到前两项检查通过。
+默认是 120 个月的教学模拟。每行一个连续自然月，收益都用小数，展示时乘 $10^4$ 才是 bp。把 `practice/factors.py` 里的 `design`、共用的 `_basis` 和 `ols` 写到前两项检查通过。
 
 1. 令 $y_t=\text{industry}_t-\text{rf}_t$。`industry` 是行业总收益，`mkt_rf` 已扣无风险利率，`smb` 是小盘减大盘，`hml` 是高账面市值比减低账面市值比。三列因子都不用再减 `rf`。
 2. 用同一批月份分别拟合 $y=Xb+u$。单因子每行是 $(1,\mathrm{mkt\_rf})$，三因子再加 `smb`、`hml`。$b$ 第一项是月截距 $\alpha$，其余是暴露。先打印形状，三因子应是 `(120, 4)` 和 `(120,)`。若残差变成方阵，检查是否把列向量和一维数组相减。
-3. 用最小二乘拟合。记录逐月残差 $e=y-X\hat b$，查 $X^\top e$ 是否接近零。设 $n,p$ 为行、列数，$B=(X^\top X)^{-1}$。常规协方差估计为 $V_{\mathrm{OLS}}=B(e^\top e)/(n-p)$。它依赖同方差和误差不相关等条件，先作为对照。
+3. 用最小二乘拟合，查 $X^\top e$ 是否接近零。设 $n,p$ 为行、列数。把 $X$ 各列的最大绝对值放到对角矩阵 $D$ 中。对 $XD^{-1}$ 做薄 SVD 得 $U\Sigma V^\top$，只保留 $p$ 个列方向。令 $P=D^{-1}V\Sigma^{-1}U^\top$。`_basis` 返回 $P,U$。用广播除以各列的尺度和奇异值，无需显式求逆。
+4. 计算 $\hat b=Py$，用 $e=y-U(U^\top y)$ 求逐月残差，避免两笔巨大的因子贡献相减。常规协方差 $V_{\mathrm{OLS}}=(PP^\top)(e^\top e)/(n-p)$ 依赖同方差和误差不相关等条件。
+
+**两种协方差共用一套检查。** 输入用双精度。若 $n\le p$、设计有非有限数或全零列，抛 `ValueError`。若缩放后最小奇异值不超过 $\epsilon\max(n,p)$ 乘最大奇异值，也要拒绝。$\epsilon$ 用 `np.finfo(float).eps`。不把负方差截成零。
 
 ### 同一组残差，为什么要算几次标准误？
 
 **必学 100 分钟**，含 25 分钟排错。市场涨跌剧烈时行业的特有波动也可能更大，冲击还可能延续几个月。异方差与自相关稳健协方差估计（HAC）用每月的因子与残差共同估计系数的不确定性。只换协方差，固定样本、设计矩阵和 OLS 点估计。
 
-**实现 `hac_cov`。** 先写滞后 $L=0$，再加正滞后。每月的 $x_t$ 取为列向量，包含常数。用原始求和，暂不乘小样本修正。
+**实现 `hac_cov`。** 令 $z_t=P_{:,t}\,e_t$，也就是 `P.T * resid[:, None]` 的第 $t$ 行转成列向量。先把每个月的残差换成它对系数的影响，再按时间配对。令 $C_k=\sum_{t=k+1}^n z_t z_{t-k}^\top$，不做小样本修正。
 
 $$
-g_t=x_t e_t,\qquad C_k=\sum_{t=k+1}^n g_t g_{t-k}^\top.
+V_L=C_0+\sum_{k=1}^L\left(1-\frac{k}{L+1}\right)(C_k+C_k^\top).
 $$
 
-$$
-V_L=B\left[C_0+\sum_{k=1}^L
-\left(1-\frac{k}{L+1}\right)(C_k+C_k^\top)\right]B^\top.
-$$
+$C_k$ 是 $p\times p$ 矩阵。先圈出 $k=1$ 的两段相邻月份，不把末月与首月相连。权重随距离线性下降，称为 Bartlett 权重。$L=0$ 对应 HC0。$P$ 已含回归的变换，外面不用再乘一次。
 
-把每个 $g_t^\top$ 叠成一行，得到 $n\times p$ 数组。试着在纸上圈出 $k=1$ 时配对的两段，想想为什么末月不能与首月相邻。$C_k$ 是 $p\times p$ 矩阵，正滞后时通常不对称。权重随距离线性下降，称为 Bartlett 权重。$L=0$ 只允许每月方差不同，对应 HC0。
+**10 分钟排错 · 满秩为什么还有负方差？** 用本节原有 25 分钟排错中的 10 分钟做下面的反例。两列因子几乎相同，先猜最不稳定的是哪两个系数。把这段临时放在 `practice/factors.py` 的函数定义后运行，验完移除。只用构造数据。
+
+```python
+a = np.arange(8.)
+X = np.column_stack([np.ones(8), a, a + 1e-9*(a % 2)])
+y = np.array([1., 3., 3., 7., 8., 12., 12., 15.])
+b, e, cov = ols(X, y)
+print(np.linalg.matrix_rank(X), np.linalg.cond(X))
+print(b, np.diag(cov), np.diag(hac_cov(X, e, 3)))
+```
+
+把最后一列改成 $a$，程序应该继续吗？如果只把其中一列从小数改成百分数，哪些量只需还原单位？带着判断运行 `python practice/check_factors.py`。检查器把两列的差单独拿出来，拟合后再换回原坐标，核对整个矩阵。
 
 **独立验算。** 四个月的小表中，市场均值为零，截距恰等于 $\bar y$。绕开矩阵乘法，按 bp 手算
 

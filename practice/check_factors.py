@@ -22,6 +22,56 @@ def rejects(label, func, *args):
     raise AssertionError(f"{label} 应抛出 ValueError")
 
 
+def check_conditioning(impl, *, hac):
+    """用良态回归和系数变换验算。普通样本仍用 close 的严格容差。"""
+    a = np.arange(8.)
+    y = np.array([1., 3., 3., 7., 8., 12., 12., 15.])
+    h = 1e-9
+    X = np.column_stack([np.ones(8), a, a+h*(a % 2)])
+    # 从实际浮点输入恢复第三列，保留构造 X 时的舍入。
+    Z = np.column_stack([np.ones(8), a, (X[:, 2]-a)/h])
+    T = np.array([[1., 0., 0.], [0., 1., -1/h], [0., 0., 1/h]])
+    ref = OLS(y, Z).fit()  # Z = X T，故 beta_X = T beta_Z。
+    beta, resid, cov = impl.ols(X.copy(), y.copy())
+
+    def near(got, expected):
+        assert np.shape(got) == np.shape(expected) and np.isfinite(got).all()
+        np.testing.assert_allclose(got, expected, rtol=1e-4, atol=1e-5, err_msg="近共线复算")
+
+    near(beta, T @ ref.params)
+    near(resid, ref.resid)
+    estimates = {}
+    for lag in ((0, 1, 3, 6) if hac else (None,)):
+        if lag is None:
+            expected, got = ref.cov_params(), cov
+        else:
+            expected = ref.get_robustcov_results(cov_type="HAC", maxlags=lag,
+                                                   use_correction=False).cov_params()
+            got = impl.hac_cov(X.copy(), resid.copy(), lag)
+        assert (np.diag(got) >= 0).all(), "近共线样本出现负方差，检查是否直接求逆 Gram 矩阵"
+        near(got, T @ expected @ T.T)
+        estimates[lag] = expected
+
+    # 只改单位。原设计的条件数会大幅改变，换回单位后结果应重合。
+    scale = np.array([1., 1e10, 1e-10])
+    scaled = Z * scale
+    b, e, ordinary = impl.ols(scaled.copy(), y.copy())
+    close("单位变换后的系数", scale*b, ref.params)
+    close("单位变换后的残差", e, ref.resid)
+    for lag, expected in estimates.items():
+        other = ordinary if lag is None else impl.hac_cov(scaled.copy(), e.copy(), lag)
+        close("还原单位后的协方差", other*np.outer(scale, scale), expected)
+
+    for bad in (np.column_stack([a, a]), np.column_stack([a, a*0]), np.full((8, 2), np.nan), np.eye(8)):
+        if hac:
+            rejects("HAC 设计无效", impl.hac_cov, bad, ref.resid, 1)
+        else:
+            rejects("OLS 设计无效", impl.ols, bad, y)
+    if hac:
+        print(f"近共线验算 · rank={np.linalg.matrix_rank(X)} cond={np.linalg.cond(X):.3g} "
+              f"斜率方差 OLS={cov[1,1]:.6g} HAC(3)={impl.hac_cov(X, resid, 3)[1,1]:.6g}")
+
+
 def check(impl, csv_path=None):
     data = load_months()
     cases = []
@@ -51,8 +101,7 @@ def check(impl, csv_path=None):
         close("常规协方差", cov, benchmark.cov_params())
         close("残差正交", X.T @ resid, np.zeros(X.shape[1]))
         fits.append((X, y, benchmark, beta, resid))
-    rejects("共线", impl.ols, np.ones((4, 2)), hand_y)
-    rejects("自由度为零", impl.ols, np.eye(4), hand_y)
+    check_conditioning(impl, hac=False)
     print("通过 2/4 · OLS、残差正交、常规协方差、共线和自由度")
 
     for X, y, benchmark, beta, resid in fits:
@@ -66,6 +115,7 @@ def check(impl, csv_path=None):
             close("协方差设定不改变系数", beta, robust.params)
     for lag in (-1, len(hand_y), 1.5):
         rejects("非法滞后", impl.hac_cov, hand_X, fits[-1][-1], lag)
+    check_conditioning(impl, hac=True)
     print("通过 3/4 · Bartlett HAC 矩阵与 statsmodels 一致，系数不变")
 
     for X, y, _, beta, _ in fits:
