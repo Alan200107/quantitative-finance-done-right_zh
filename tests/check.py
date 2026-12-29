@@ -3,6 +3,7 @@ import csv
 import json
 import math
 from pathlib import Path
+import re
 import statistics
 import subprocess
 import sys
@@ -62,7 +63,12 @@ def validate(work):
     catalog=json.loads((root/'source/outline.json').read_text(encoding='utf-8'))
     ids=[r['id'] for p in catalog for c in p['chs'] for u in c['units'] for r in u['rows']]
     assert len(ids)==len(set(ids))==168
-    print('168 个小节编号唯一')
+    primer=(root/'chapters/00.md').read_text(encoding='utf-8')
+    ids+=re.findall(r'^### (0\.\d\.\d) ',primer,flags=re.M)
+    assert len(ids)==len(set(ids))==178
+    assert primer.count('**提示**')==primer.count('**解答**')==10
+    assert all((root/'chapters'/name).is_file() for name in re.findall(r'\]\((\d\d\.md)\)',primer))
+    print('178 个小节编号唯一，第 0 章链接与 10 道课后题完整')
 
 if __name__=='__main__':
     if not __debug__:

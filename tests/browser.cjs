@@ -18,7 +18,40 @@ async function regression() {
       }
       await p.goto(url);
       await p.waitForSelector('.item');await capture('home');
-      assert.equal(await p.locator('.item').count(),28);
+      assert.equal(await p.locator('.item').count(),29);
+      await p.locator('.foundation .item').click();
+      await p.locator('#ch0').waitFor();
+      await p.waitForTimeout(80);await capture('intro');
+      assert.equal(await p.locator('#ch0 .unit').count(),5);
+      assert.equal(await p.locator('#ch0 .topic').count(),10);
+      assert.equal(await p.locator('#drill0 .drill').count(),10);
+      assert.equal(await p.locator('#drill0 details').count(),20);
+      assert.equal(await p.locator('#drill0 details[open]').count(),0);
+      await p.locator('#ch0 .jump a[href="#drill0"]').click();
+      const ex=p.locator('#drill0 .drill').first();
+      await ex.locator('summary').first().click();
+      assert.equal(await ex.locator('details[open]').count(),1);
+      await ex.locator('summary').last().click();
+      assert.equal(await ex.locator('details[open]').count(),2);
+      await p.waitForTimeout(80);await capture('exercises');
+      await ex.locator('a[href="#s0.1.2"]').click();
+      await p.waitForURL('**#s0.1.2');
+      await p.locator('[data-read="0.1.2"]').click();
+      await p.locator('[data-pin="0.1.2"]').click();
+      await p.locator('[data-days="1"]').click();
+      await p.reload();
+      await p.locator('#ch0').waitFor();
+      assert.equal(await p.locator('[data-read="0.1.2"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await p.locator('.pg progress').getAttribute('max'),'10');
+      await p.locator('.pager a[href="#ch1"]').click();
+      await p.locator('#ch1').waitFor();
+      await p.locator('#ch1 .aside a[href="#s0.1.1"]').click();
+      await p.locator('#ch0').waitFor();
+      await p.locator('nav a[href="#review"]').click();
+      await p.locator('[data-clear="0"]').waitFor();
+      await p.locator('a.record[href="#s0.1.2"]').waitFor();
+      await p.locator('nav a[href="#home"]').click();
+      await p.locator('.foundation .item').waitFor();
       await p.locator('[data-group=star]').click();
       assert.equal(await p.locator('.item:visible').count(),12);
       await p.locator('[data-group=all]').click();
@@ -69,9 +102,10 @@ async function regression() {
         }
         let count=0,m=0;
         function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
-        for(const id of ['home','routes','project','practice','review'])open(id);
+        for(const id of ['home','routes','project','practice','review','ch0'])open(id);
         for(let i=1;i<=28;i++){
           open('ch'+i);
+          if(!document.querySelector('article .aside a[href^="#s0."]'))issues.push([i,'foundation link']);
           if(document.querySelectorAll('.topic').length!==6||document.querySelectorAll('.quiz').length!==3||document.querySelectorAll('.drill').length!==2)issues.push([i,'content']);
           const shown=document.querySelector('#code'+i+' pre code').textContent.trim();
           const embedded=new TextDecoder().decode(Uint8Array.from(atob(document.querySelector('#code'+i+' [download]').href.split(',')[1]),c=>c.charCodeAt(0))).trim();

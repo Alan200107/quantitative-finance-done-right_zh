@@ -55,6 +55,33 @@ def exercise(text):
     q,hint,ans=re.split(r'(?m)^\*\*(?:提示|解答)\*\*[ \t　]*',body,maxsplit=2)
     return {'title':title,'q':md(q),'hint':md(hint),'ans':md(ans)}
 
+def foundation():
+    # 第 0 章按概念回查，不参与岗位题库的随机排列或实验编号。
+    raw=read('chapters/00.md')
+    raw=re.sub(r'\]\((\d{2})\.md\)',lambda m:f'](#ch{int(m[1])})',raw)
+    text,tasks=raw.split('\n## 经典课后题\n')
+    intro,*sections=re.split(r'^## ',text,flags=re.M)
+    title,opening=intro.split('\n',1)
+    data=dict(n=0,num='0',title=title.split('　',1)[1],role='intro',
+              concept='收益与复利、概率、统计、线性代数、微积分与优化',
+              opening=md(opening),units=[],quiz=[])
+    for i,section in enumerate(sections,1):
+        heading,*items=re.split(r'^### ',section,flags=re.M)
+        number,label=heading.strip().split(' ',1)
+        assert number==f'0.{i}'
+        unit=dict(id=number,title=label,rows=[])
+        for j,item in enumerate(items,1):
+            heading,body=item.strip().split('\n',1)
+            code,name=heading.split(' ',1)
+            assert code==f'{number}.{j}'
+            unit['rows'].append(dict(id=code,title=name,question=name,tag='基础',body=md(body)))
+        data['units'].append(unit)
+    tasks=re.sub(r'\b0\.\d\.\d\b',r'[\g<0>](#s\g<0>)',tasks)
+    data['extra']=[exercise(q) for q in re.split(r'^### ',tasks,flags=re.M)[1:]]
+    assert len(data['units'])==5 and all(len(u['rows'])==2 for u in data['units'])
+    assert len(data['extra'])==10
+    return data
+
 def build():
     parts=json.loads(read('source/outline.json'))
     questions=[s.split('|') for s in read('source/quiz.txt').splitlines() if s.strip()]
@@ -94,6 +121,7 @@ def build():
             output('examples/'+ch['num']+'.py',scripts[0].strip()+'\n')
             ch['script']=binary('examples/'+ch['num']+'.py')
     guide={file.stem:md(file.read_text(encoding='utf-8')) for file in sorted((ROOT/'source').glob('*.md'))}
+    guide['foundation']=foundation()
     projects={f.name:binary(f) for f in sorted((ROOT/'projects').glob('*.py'))}
     blocks=render()
     book=re.sub(r'%%FRAG(\d+)%%',lambda m:dump(blocks[int(m[1])])[1:-1],dump([parts,guide,projects]))
@@ -101,6 +129,6 @@ def build():
     page=page.replace('/*SCRIPTS*/',read('assets/labs.js')+'\n'+read('assets/site.js'))
     assert '%%FRAG' not in page
     output('index.html',page)
-    print(f'{len(parts)} 篇 · {sum(len(p["chs"]) for p in parts)} 章 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')
+    print(f'第 0 章 + {len(parts)} 篇 · 共 {1+sum(len(p["chs"]) for p in parts)} 章 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')
 if __name__=='__main__':
     build()
