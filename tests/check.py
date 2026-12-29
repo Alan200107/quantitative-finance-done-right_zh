@@ -77,6 +77,10 @@ def check_book(work):
     assert links and set(links)<=names,links
     current={item for ids in sections.values() for item in ids}
     assert len(sections)==14 and len(current)==75
+    budget=[int(n) for n in re.findall(r'\| (\d+) h \|',read('source/hours.md'))]
+    assert budget==[5,8*3,5*3,2,10,6,6,2,2,3] and sum(budget)+5==80
+    assert sum(int(n) for n in re.findall(r'^\| (\d+) \|',read('source/method.md'),re.M))==180
+    print('全书 14 章 44 小时，周报和三个项目 24 小时，白板、面试与复习 7 小时，另留 5 小时')
     route=read('source/first.md')
     assert re.findall(r'\]\(#ch(R\d+)\)',route)==expected[:8]
     for page in (root/'source').glob('*.md'):
@@ -109,6 +113,7 @@ def validate(work):
     file='projects/audit/参考实现.py'
     assert '4.9200' in run(work,file)
     assert '1.0000' in run(work,file,'--window','1')
+    assert '[8.43, 4.96, -1.29, 18.15]' in run(work,'examples/core04.py',str(root/'projects/audit/daily_pnl.csv'))
     rng=Random(42)
     for row in table(root/'projects/audit/daily_pnl.csv'):
         assert math.isclose(float(row['pnl_bp']),rng.gauss(1,10),abs_tol=6e-9)
@@ -140,11 +145,26 @@ def validate(work):
         assert abs(float(r['target_net']))<1e-10
         if r['rule']!='global':
             assert all(abs(float(r['sector_'+s]))<1e-10 for s in 'ABCD')
+    days={int(r['signal_day']):r for r in table(dev/'daily_ic.csv')}
+    assert days[64]['n']=='19' and days[65]['n']=='20'
+    assert round(float(days[65]['mean_sector_ic']),3)==-0.175
+    assert round(float(days[65]['rank_ic']),3)==0.271
+    book={r['event']:r for r in table(work/'results_B/ledger.csv')
+          if r['scenario']=='base' and r['policy']=='fixed'}
+    assert int(book['66']['equity'])-int(book['65']['equity'])==49
+    assert int(book['67']['equity'])-int(book['66']['equity'])==-40
+    assert int(book['close']['cash'])==int(book['2000']['equity'])-66==-9406
     audit=table(work/'results_B/summary.csv')
     assert len(audit)==12
     for r in audit:
         assert int(r['gross_markout'])+int(r['old_inventory_pnl'])-int(r['trading_fees'])-int(r['close_cost'])==int(r['net'])
         assert int(r['max_abs_inventory'])<=int(r['limit'])
+    assert '240 0.011' in run(work,'examples/M1.py')
+    assert '1012 1016 0.3958 -1.95' in run(work,'examples/M2.py')
+    pred=table(work/'results_C/predictions.csv')
+    net=[int(r['monitored'])*float(r['net_bp']) for r in pred]
+    assert len(pred)==240 and sum(net)/len(pred)==0.125
+    assert sum(x for x,r in zip(net,pred) if r['day']!='1011')/len(pred)==0.1375
     metric=table(work/'results_C/metrics.csv')
     for r in metric:
         if r['bp_per_trade']:

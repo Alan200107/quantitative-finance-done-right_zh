@@ -1,10 +1,24 @@
 # Quant 求职实战
 
-**[手机与桌面在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[从第 1 章开始](https://alan200107.github.io/quantitative-finance-done-right_zh/#chR1)　·　[按岗位选读](https://alan200107.github.io/quantitative-finance-done-right_zh/#roles)　·　[6 周计划](https://alan200107.github.io/quantitative-finance-done-right_zh/#weeks)
+**[手机与桌面在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[从数学基础开始](https://alan200107.github.io/quantitative-finance-done-right_zh/#ch0)　·　[按岗位查找重点](https://alan200107.github.io/quantitative-finance-done-right_zh/#roles)　·　[全书用时](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours)
 
-准备量化研究岗，读 **8 章主线**，交一份可以复核的选股报告。量化机器学习、交易做市和定价另有 **5 章选修**。[第 0 章](chapters/00.md) 供随用随查，含 10 个手算例子和 10 道经典题。
+全书预计 **75 小时**，另留 5 小时给难题和调试。包含[第 0 章数学基础](chapters/00.md)、8 章量化研究、5 章岗位专题，以及全部练习、周报和三个模拟项目。
 
 手机浏览器可以将首页添加到主屏幕。也可以[下载单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)，保存后用现代浏览器离线打开。正文、公式、交互实验、数据与参考代码都在文件里。
+
+## 学完全书需要多久
+
+| 内容 | 预计用时 | 学到什么程度 |
+|---|---:|---|
+| 数学基础 | 5 h | 10 个例子和 10 道经典题 |
+| 8 章研究主线 | 24 h | 手算、建模、实现与回测 |
+| 5 章岗位专题 | 15 h | 包含 ML、交易做市与期权复制 |
+| 周报与三个项目 | 24 h | 周报 2 h，选股 10 h，做市 6 h，模型可靠性 6 h |
+| 白板题、面试、复习 | 7 h | 概率题 2 h，项目汇报 2 h，错题和仓库复现 3 h |
+
+按已会基本 Python 估算。13 章实战内容平均每章 3 小时，已计入所有推导、39 道诊断题、13 个交互实验、13 份代码、26 道变式和 13 组面试追问。可在[阅读器](https://alan200107.github.io/quantitative-finance-done-right_zh/#method)查看练法。
+
+网页版、Markdown 和独立示例里的相同内容只学一次。项目用现成的模拟程序，读懂代码、运行、独立核算关键数字并写出判断。若要另写一套完整回测框架，请另计开发时间。
 
 ## 先试一份工作
 
@@ -14,7 +28,7 @@
 
 ## 研究主线
 
-每章围绕一项工作，提供手算、Python 示例、可调参数的实验、诊断题、两道变式和面试追问。阅读器单独统计主线的 40 个小节。
+每章围绕一项工作，提供手算、Python 示例、可调参数的实验、诊断题、两道变式和面试追问。阅读器统计全书 75 个小节的进度。
 
 | 章节 | 能交给同事复核的结果 | 对应旧章 |
 |---|---|---|
@@ -29,9 +43,9 @@
 
 原 4、5、6 章浓缩为[三道概率白板题](source/board.md)。原 24 章的对账与答辩放入[项目 A 评审清单](source/audit.md)和[项目追问](source/interview.md)。
 
-## 岗位选修
+## 岗位专题
 
-| 方向 | 选读与交付 | 对应旧章 |
+| 方向 | 内容与交付 | 对应旧章 |
 |---|---|---|
 | 量化机器学习 | [M1 基准与交互](chapters/M1.md) · [M2 校准与回退](chapters/M2.md) → 项目 C | 14、25 → M1，9、26 → M2 |
 | 交易与做市 | [T1 订单簿与排队](chapters/T1.md) · [T2 成交信息与库存](chapters/T2.md) → 项目 B | 7、21 → T1，2、27 → T2 |
@@ -51,7 +65,7 @@
 | [B · 做市回放](projects/B.py) | 在相同外部事件下比较四种报价方案。检查逆向选择、库存峰值、最终平仓和逐笔现金守恒。[默认结果](source/resultB.md) |
 | [C · 模型可靠性](projects/C.py) | 在独立的模拟面板上做时序切分、特征消融、同覆盖率比较，并在标签成熟后触发回退。[默认结果](source/resultC.md) |
 
-项目与章节示例只需 Python 3 标准库。以下命令从仓库根目录执行。项目写入当前目录下的 `results_A`、`results_B`、`results_C`，再次运行会更新同名输出。可从各自的 `decision.md` 开始检查。
+项目与章节示例使用 Python 3.10 及以上版本的标准库。以下命令从仓库根目录执行。项目写入当前目录下的 `results_A`、`results_B`、`results_C`，再次运行会更新同名输出。可从各自的 `decision.md` 开始检查。
 
 ```sh
 python3 examples/core01.py

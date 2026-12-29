@@ -19,6 +19,7 @@ def report(nav):
     sd = stdev(returns)
     return worst, mean(returns)/sd if sd else None
 
+assert isclose(report([100, 80, 90])[0], 0.20)
 nav = [10+p for p in [90, 100, 78, 89, 98]]
 dd, sr = report(nav)
 assert isclose(dd, 0.2) and round(sr, 3) == 0.189

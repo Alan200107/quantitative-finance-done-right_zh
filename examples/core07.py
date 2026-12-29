@@ -18,10 +18,27 @@ w, sd = allocation(1, 4, 0, 0.6)
 assert w == 0.6 and isclose(sd, 1)
 print(w, sd)
 for c in [0.9999, 0.9*0.9999]:
-    print(f"{allocation(1.0001, 1, c)[0]:.2%}")
+    new, _ = allocation(1.0001, 1, c)
+    print(f"A 权重 {new:.2%}  买卖合计 {2*abs(new-0.5):.2%}")
+
 try:
     allocation(1, 4, 0, 0.6, 0.3)
 except ValueError as e:
     print(e)
 else:
     raise AssertionError("放过了不可行约束")
+
+def exposures(w):
+    by_sector = {g: sum(v for a, v in w.items() if a[0] == g)
+                 for g in "ABCD"}
+    assert abs(sum(w.values())) < 1e-10
+    assert sum(map(abs, w.values())) <= 2 + 1e-10
+    return by_sector
+
+common = {"A0": -0.25, "A1": 0.25, "B0": 0.25,
+          "B2": -0.25, "C4": -0.25, "D1": 0.25}
+sector = exposures({**common, "C2": 0.25, "D0": -0.25})
+market = exposures({**common, "A3": 0.25, "A2": -0.25})
+assert all(v == 0 for v in sector.values())
+assert market == {"A": 0, "B": 0, "C": -0.25, "D": 0.25}
+print(sector, market)

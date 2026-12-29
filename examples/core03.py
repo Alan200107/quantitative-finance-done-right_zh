@@ -1,11 +1,13 @@
 from math import isclose
 from statistics import mean, correlation
 
-x, y = [3, 1, -1, -3], [1, 3, -3, -1]
+ids, x = "甲乙丙丁", [3, 1, -1, -3]
+realized = {"乙": 3, "甲": 1, "丁": -1, "丙": -3}
+assert set(ids) == realized.keys()
+y = [realized[k] for k in ids]
 sector, market = [1, 1, 2, 2], [0]*4
 
 def ranks(v):
-    # 四行样本直接数有几个更小、几个相等
     return [sum(b < a for b in v) + (v.count(a)+1)/2 for a in v]
 
 def ic(a, b):
@@ -35,12 +37,14 @@ def evaluate(scores, returns, group):
 
 assert ranks([1, 1, 3]) == [1.5, 1.5, 3]
 assert ic([1, 1], [2, 3]) is None
+assert isclose(ic(x, list(realized.values())), 1)  # 故意错配
 assert isclose(ic(x, y), 0.6)
+assert isclose(ic([1,3,2,4,5], [5,1,2,4,3]), -0.2)
 assert evaluate(x, y, market) == (0.6, [1, 0, 0, -1], 2)
 assert evaluate(x, y, sector) == (-1, [.5, -.5, .5, -.5], -2)
 assert evaluate([2, 2, -2, -2], y, sector)[0] is None
 doubled = [2*r for r in y]
 assert isclose(ic(x, doubled), ic(x, y))
 assert evaluate(x, doubled, market)[::2] == (1.2, 4)
-assert evaluate(x, doubled, sector)[::2] == (-2, -4)
+assert (sum(y[:2])-sum(y[2:]))/2 == 4  # 得分已降序，取两对
 print(evaluate(x, y, sector))

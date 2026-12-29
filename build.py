@@ -54,7 +54,7 @@ def exercise(text):
     return {'title':title,'q':md(q),'hint':md(hint),'ans':md(ans)}
 
 def foundation():
-    # 第 0 章按概念回查，不参与岗位题库的随机排列或实验编号。
+    # 第 0 章按概念分组，使用独立的经典课后题。
     raw=read('chapters/00.md')
     def chapter_link(m):
         dest = 'R' + str(int(m[1][4:])) if m[1].startswith('core') else m[1]
@@ -126,6 +126,6 @@ def build():
     page=page.replace('/*SCRIPTS*/',read('assets/labs.js')+'\n'+read('assets/site.js'))
     assert '%%FRAG' not in page
     output('index.html',page)
-    print(f'第 0 章 + 8 章研究主线 + 5 章选修 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')
+    print(f'第 0 章 + 8 章研究主线 + 5 章岗位专题 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')
 if __name__=='__main__':
     build()

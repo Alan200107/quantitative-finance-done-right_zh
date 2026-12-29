@@ -7,13 +7,14 @@ CREATE TABLE decision(id INTEGER PRIMARY KEY, asset, cutoff);
 CREATE TABLE report(asset, ver, released, received, value,
                     PRIMARY KEY(asset, ver));
 INSERT INTO decision VALUES
-    (1,'A','04201600'),(2,'A','04211600'),(3,'A','05101600');
+    (1,'A','04201600'),(2,'A','04211600'),
+    (3,'A','05101003'),(4,'A','05101600');
 INSERT INTO report VALUES
     ('A',1,'04201800','04201805',7),
     ('A',2,'05101000','05101005',9);
 """)
 def visible():
-    return [r[0] for r in db.execute("""
+    return db.execute("""
         WITH ranked AS (
           SELECT d.id, r.value, ROW_NUMBER() OVER (
             PARTITION BY d.id ORDER BY r.ver DESC
@@ -22,12 +23,13 @@ def visible():
           ON d.asset=r.asset AND r.released<d.cutoff
              AND r.received<d.cutoff
         )
-        SELECT value FROM ranked WHERE rn=1 ORDER BY id
-    """)]
+        SELECT id, value FROM ranked WHERE rn=1 ORDER BY id
+    """).fetchall()
 
-assert visible() == [None, 7, 9]
+history = [(1, None), (2, 7), (3, 7)]
+assert visible() == history + [(4, 9)]
 db.execute("UPDATE report SET value=900 WHERE ver=2")
-assert visible() == [None, 7, 900]
+assert visible() == history + [(4, 900)]
 print(visible())
 db.close()
 

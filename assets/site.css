@@ -29,3 +29,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 #ch0 .text p>strong:first-child{color:var(--green)}
 .old-note{white-space:pre-wrap;overflow-wrap:anywhere}
 .part h3 small{flex-shrink:0}
+
+.route-content>.area:first-child{margin-top:8px}
+#hours .scrolltable td:nth-child(2),#hours .scrolltable th:nth-child(2){white-space:nowrap;font-weight:600;color:var(--green)}
+#hours .scrolltable td:first-child{min-width:6em}
+#hours .scrolltable table{min-width:0;width:100%}
+@media(max-width:520px){
+ #hours .scrolltable :is(td,th){white-space:normal;padding:7px 5px;font-size:13px;line-height:1.55}
+ #hours .scrolltable td:first-child{width:28%;min-width:5.2em}
+ #hours .scrolltable td:nth-child(2){width:3.3em}
+}

@@ -1,6 +1,7 @@
+import csv
 from itertools import product
+from pathlib import Path
 from statistics import mean
-from math import isclose
 
 rows = [((1, a, b, a*b), 2*a*b)
         for a, b in product((-1, 1), repeat=2)]
@@ -13,9 +14,13 @@ def mse(k, lam):
 
 assert mse(3, 0) == mse(3, 4) == 4
 assert mse(4, 0) == 0 and mse(4, 4) == 1
-for j in (1, 2):
-    for sign in (-1, 1):
-        assert mean(y for x, y in rows if x[j] == sign) == 0
-net = [g-2*t for g, t in [(1.2, .2), (1.8, .6)]]
-assert isclose(net[1]-net[0], -.2)
-print(mse(3, 0), mse(4, 0), mse(4, 4), round(net[1]-net[0], 2))
+print(mse(3, 0), mse(4, 0), mse(4, 4))
+
+path = Path("results_C/predictions.csv")
+if path.exists():
+    with path.open(encoding="utf-8") as f:
+        test = list(csv.DictReader(f))
+    def loss(model):
+        return mean((float(r[model])-int(r["win"]))**2 for r in test)
+    delta = loss("tree") - loss("additive")
+    print(len(test), round(delta, 4))

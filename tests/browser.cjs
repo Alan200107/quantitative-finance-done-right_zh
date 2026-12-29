@@ -19,6 +19,14 @@ async function regression() {
       await p.goto(url);
       await p.waitForSelector('.item');await capture('home');
       assert.equal(await p.locator('.item').count(),14);
+      await p.locator('.hero a[href="#routes"]').click();
+      await p.waitForSelector('#hours table');
+      assert.equal(await p.locator('#hours tbody tr').count(),10);
+      assert.equal(await p.locator('#hours').evaluate(el=>el.querySelector('.scrolltable').scrollWidth<=el.clientWidth+1),true);
+      await p.goto(url+'#weeks');
+      await p.waitForURL('**#hours');
+      await p.waitForTimeout(150);await capture('hours');
+      await p.locator('nav a[href="#home"]').click();
       await p.locator('.foundation .item').click();
       await p.locator('#ch0').waitFor();
       await p.waitForTimeout(80);await capture('intro');
@@ -64,6 +72,9 @@ async function regression() {
       assert.equal((await exportDownload).suggestedFilename(),'Quant-R1.md');
       await p.locator('nav a[href="#project"]').click();
       await p.locator('#A').waitFor();
+      for (const [key,section] of [['A','chM1'],['C','chT1'],['B','chD1']]){
+        assert.equal(await p.locator('#'+key+' a[href="#'+section+'"]').count(),1);
+      }
       assert.equal(await p.locator('#A details[open]').count(),0);
       const before=p.waitForEvent('download');
       await p.locator('[download="A.py"]').click();
@@ -92,7 +103,7 @@ async function regression() {
       if(width<900){await p.locator('#chapMenu').click();await p.locator('.chapter-toc').waitFor();await p.locator('#chapMenu').click()}
       await p.waitForTimeout(100);await capture('search');
       const stats=await p.evaluate(async()=>{
-        const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','weeks','first','interview','index','sample','solution','A','B','C']);
+        const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','hours','first','interview','index','sample','solution','A','B','C']);
         function check(key){
           document.querySelectorAll('details').forEach(e=>e.open=true);
           if(document.documentElement.scrollWidth>innerWidth+2)issues.push([key,'page overflow',document.documentElement.scrollWidth]);
@@ -113,8 +124,9 @@ async function regression() {
         for(const id of ['home','routes','project','practice','review','ch0'])open(id);
         topics+=document.querySelectorAll('.topic').length;
         for(const i of parts.flatMap(part=>part.chs.map(c=>c.n))){
-          const ends={R8:'#A',T2:'#B',M2:'#C',D1:'#interview'};
+          const ends={R8:'#A',T2:'#B',M2:'#C',D1:'#board'};
           open('ch'+i);
+          if(!document.querySelector('article .kicker').textContent.includes('约 3 小时'))issues.push([i,'duration']);
           if(ends[i]&&document.querySelector('.pager a:last-child').hash!==ends[i])issues.push([i,'track ending']);
           if(!document.querySelector('article .aside a[href^="#s0."]'))issues.push([i,'foundation link']);
           const current=document.querySelectorAll('.topic').length;
@@ -188,7 +200,7 @@ async function regression() {
         }
         return moved.size;
       });
-      assert.equal(redirects,28*13+8);
+      assert.equal(redirects,28*13+9);
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;
       await context.close();

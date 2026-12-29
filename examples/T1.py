@@ -23,7 +23,7 @@ assert buy(300, 10001)[:2] == (2000200, 100)
 assert buy(700, 10002)[:2] == (6001000, 100)
 assert buy(300, 10000) == (0, 300, [])
 assert isclose(probability(0), 1-exp(-2))
-assert probability(2, seconds=0) == 0
+assert round(probability(2, rate=3), 4) == 0.5768
 f = probability(2)
 now = buy(300, 10002)[0]/100 - 30000
 wait = [round(2-f+(1-f)*cost, 2) for cost in (5, 2)]
