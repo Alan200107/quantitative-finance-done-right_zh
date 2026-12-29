@@ -15,6 +15,7 @@ for(const c of chapters){
 }
 const standalone=Object.fromEntries(guide.board.map((x,i)=>['board'+(i+4),x.title]));
 standalone.audit='项目 A 评审清单';
+standalone.quick='四笔机会 · 独立小交付';
 for(let i=1;i<=10;i++)owners.set('math'+i,foundation);
 const workshops=Object.values(guide.steps), sessions=new Map([['data',guide.steps.factors]]);
 const tasks=workshops.flatMap(w=>w.units);
@@ -99,8 +100,8 @@ function rail(){
 }
 function home(){
  const last=chapterBy(state.last), has=!!state.started;
- const resume=sessions.get(state.started?.slice(1))?.title||last?.num;
- const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？自己核对选股账本、训练模型，再算误停的代价。QR 与量化 ML 主线预计 79 小时，做市和期权选读。')}<div class="actions">${href(has?state.started:'#setup',has?'继续学习'+(resume?' · '+resume:'')+'　→':'环境与空白包　→','solid')+href('#routes','全书用时与路线','outline')}</div></div>
+ const resume=sessions.get(state.started?.slice(1))?.title||standalone[state.started?.slice(1)]||last?.num;
+ const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？自己核对选股账本、训练模型，再算误停的代价。QR 与量化 ML 主线预计 79 小时，做市和期权选读。')}<div class="actions">${href(has?state.started:'#setup',has?'继续学习'+(resume?' · '+resume:'')+'　→':'环境与空白包　→','solid')+href('#fast','第一周 12 小时','outline')+href('#lunch','随机午读','outline')+href('#routes','全书用时与路线','outline')}</div></div>
  <a class="teaser" href="#sample"><div class="flex"><small>实战试做　/　45 分钟</small><span>↗</span></div><div class="tiles" aria-hidden="true">${Array.from({length:21},(_,i)=>{let row=Math.floor(i/7),col=i%7;return '<i class="'+(col===3?'mid':col>=row&&col<row+5?'yes':'')+'"></i>'}).join('')}</div><b>100 个五日窗口，<br>真有 100 份独立证据吗？</b><small>第 4 章　·　复核一份回测周报</small></a></div>`;
  const opts={all:'全部',intro:'数学基础',R:'研究主线',M:'量化 ML',T:'交易与做市',D:'定价'};
  return `<div class="shell">${rail()}<div class="body">${hero}<div class="flex heading"><h2>独立实作</h2>${href('#first','按顺序学习 →')}</div>${workshopLinks()}<div class="flex heading" id="index"><h2>章节目录</h2><span id="tally">8 章主线 · 5 章专题 · 数学基础</span></div>
@@ -197,7 +198,7 @@ function guidePage(id,title){
 function workshopLinks(){
  return `<div class="jump">${workshops.map(w=>href('#'+w.slug,w.title)).join('')}</div>`;
 }
-const blankPack=()=>download('quant-blank.zip',guide.packs.blank,'空白包 · 7 组 Python 任务');
+const blankPack=()=>download('quant-blank.zip',guide.packs.blank,'空白包 · 含快速任务与七组练习');
 function workshop(w){
  const next={basics:['chR1','第 1 章'],panel:['chR3','第 3 章'],execution:['A','项目 A'],
    pair:['factors','月度归因'],factors:['chM1','M1'],train:['chM2','M2'],monitor:['board','概率白板'],coding:['interview','项目答辩']}[w.slug];
@@ -214,11 +215,46 @@ function workshop(w){
    <div class="jump">${href('#setup','环境')+w.units.map((u,i)=>href('#'+u.id,(i+1)+'　'+u.title)).join('')+href('#tasks','全部实作')}</div>
    ${sections}${w.slug==='factors'?guidePage('data','获取真实月表与核对版本'):''}
    <details class="solution"><summary>独立验算后核对答案与口述思路</summary><div class="text">${w.solution}</div></details>
-   ${w.reference?`<details class="reference"><summary>AI 生成参考实现与参考包</summary><p>解压到新目录，避免覆盖自己的作业。运行 <code>python practice/check_${w.slug}.py --reference</code> 核对。</p>${download('quant-reference.zip',guide.packs.reference,'参考包 · 含七组实现')}<div class="text">${w.reference}</div></details>`:''}
+   ${w.reference?`<details class="reference"><summary>AI 生成参考实现与参考包</summary><p>解压到新目录，避免覆盖自己的作业。运行 <code>python practice/check_${w.slug}.py --reference</code> 核对。</p>${download('quant-reference.zip',guide.packs.reference,'参考包 · 含快速任务与七组实现')}<div class="text">${w.reference}</div></details>`:''}
    <div class="pager">${href('#review','查看笔记')+href('#'+next[0],next[1]+' →','solid')}</div>`,'',w.slug);
 }
+function fastPage(){
+ const q=guide.quick;
+ return layout('第一周 · 12 小时快速路线',`
+ <div class="jump">${href('#quick','3 小时小交付')+href('#lunch','随机午读')+href('#hours','79 小时全路线')}</div>
+ <div class="text">${guide.fast}</div>
+ <section id="quick" class="area">
+  <h2>四笔机会 · 3 小时独立交付</h2>
+  <div class="text">${q.prompt}</div>
+  <label class="draft">预判、失败用例与独立验算（仅本机保存）<textarea rows="4" data-draft="quick">${escapeHTML(state.notes.quick||'')}</textarea></label>
+  ${blankPack()}<div class="text">${q.task}</div>
+  <details class="solution"><summary>验算后核对账本和反例</summary><div class="text">${q.solution}</div></details>
+  <details class="reference"><summary>AI 生成参考实现</summary><p>另解压到新目录，避免覆盖自己的代码。</p>${download('quant-reference.zip',guide.packs.reference,'参考包')}<div class="text">${q.reference}</div></details>
+  <div class="jump">${href('#fast','回到快速路线')+href('#first','继续完整主线')}</div>
+ </section>
+ <section class="area" id="lunch">
+  <div class="flex"><h2>随机午读</h2><button type="button" class="minor" id="redraw">换一节</button></div>
+  <p>先口算，再点标题看原例。按每分钟读 100 字估计，每节正文约 3–4 分钟。只在原文标记已读。</p>
+  <div id="today" class="task text" aria-live="polite"></div>
+  <h3>全部 12 节</h3><div class="text" id="lunchtime">${guide.lunch}</div>
+ </section>`,'12 小时已计入主线。9 小时分段练习，3 小时独立交付。','fast');
+}
+function pickLunch(change=false){
+ const choices=$$('#lunchtime li'), today=new Date().toDateString();
+ const last=choices.find(el=>el.querySelector('a').hash===state.lunch?.hash);
+ let item=last;
+ if(change||!last||state.lunch.date!==today){
+   const others=choices.filter(el=>el!==last);
+   const unread=others.filter(el=>!state.done[el.querySelector('a').hash.slice(2)]);
+   const pool=unread.length?unread:others;
+   item=pool[Math.floor(Math.random()*pool.length)];
+   state.lunch={date:today,hash:item.querySelector('a').hash};
+   save();
+ }
+ $('#today').innerHTML=item.innerHTML;
+}
 function routePage(){
- return layout('全书用时与学习路线',`<div class="jump">${href('#setup','环境与空白包')+href('#diagnosis','数学诊断')+href('#hours','全书用时')+href('#first','阅读顺序')+href('#method','项目用时与练法')+href('#roles','岗位重点')}</div>
+ return layout('全书用时与学习路线',`<div class="jump">${href('#fast','第一周 12 小时')+href('#lunch','随机午读')+href('#setup','环境与空白包')+href('#diagnosis','数学诊断')+href('#hours','全书用时')+href('#first','阅读顺序')+href('#method','项目用时与练法')+href('#roles','岗位重点')}</div>
  <div class="route-content"><section class="area" id="setup"><h2>环境与首次运行</h2>${blankPack()}<div class="text">${guide.setup}</div>${href('#diagnosis','接着做四道数学诊断 →')}</section>${guidePage('diagnosis','第 0 章 · 诊断与免修')+guidePage('hours','全书用时估算')+guidePage('first','主线学习顺序')+guidePage('method','逐章预算与练法')+guidePage('roles','按目标岗位调整顺序')}</div>`)
 }
 function projectPage(){
@@ -244,7 +280,7 @@ function review(){
  const notes=chapters.filter(c=>state.notes[c.n]).map(c=>href('#work'+c.n,c.num+'　'+c.title,'record'));
  for(const [id,label] of Object.entries(standalone)){
    if(state.pins[id])pins.push(`<div class="record flex">${href('#'+id,label)}<button data-unpin="${id}" class="minor">取消收藏</button></div>`);
-   if(state.notes[id])notes.push(`<details><summary>${label} · ${sessions.has(id)?'实作记录':'旧版笔记'}</summary><p class="old-note">${escapeHTML(state.notes[id])}</p>${href('#'+id,'回到题目 →')}</details>`);
+   if(state.notes[id])notes.push(`<details><summary>${label} · ${sessions.has(id)||id==='quick'?'实作记录':'旧版笔记'}</summary><p class="old-note">${escapeHTML(state.notes[id])}</p>${href('#'+id,'回到题目 →')}</details>`);
  }
  const block=(t,arr,emp)=>`<h2>${t} <small>${arr.length}</small></h2>${arr.join('')||'<p class="aside">'+emp+'</p>'}`;
  const planned=entries.map(([n,time])=>`<div class="flex record">${href(destination(n),(time<=Date.now()?'到期　':new Date(time).toLocaleDateString('zh-CN')+'　')+(chapterBy(n)?.title||standalone[n]))}<button class="minor" data-clear="${n}">完成复习</button></div>`);
@@ -312,14 +348,16 @@ function navigate(){
  chapter=owners.get(key)||null;
  if(chapter)group='ch'+chapter.n;
  else if(ws)group='task-'+ws.slug;
+ else if(['fast','quick','lunch'].includes(key))group='fast';
  else if(['setup','diagnosis','first','routes','hours','method','roles'].includes(key))group='routes';
  else if(['project','sample','solution','A','B','C','audit'].includes(key))group='project';
  else if(['practice','tasks','interview','board'].includes(key)||Object.hasOwn(standalone,key))group='practice';
  else if(key==='review')group='review';
  if(active!==group||group==='home'||group==='review'){
-  $('#main').innerHTML=chapter?reader(chapter):ws?workshop(ws):({home,review,routes:routePage,project:projectPage,practice})[group]();
+  $('#main').innerHTML=chapter?reader(chapter):ws?workshop(ws):({home,review,fast:fastPage,routes:routePage,project:projectPage,practice})[group]();
   if(chapter)setReader(chapter);
-  if(ws){
+  if(group==='fast'){pickLunch();$('#redraw').onclick=()=>pickLunch(true)}
+  if(ws||group==='fast'){
     markButtons();
     $$('[data-draft]').forEach(el=>el.oninput=()=>{state.notes[el.dataset.draft]=el.value;save()});
   }
@@ -331,9 +369,9 @@ function navigate(){
    $('.navwrap').classList.remove('opened');$('#chapMenu').textContent='本章目录 ＋';$('#chapMenu').setAttribute('aria-expanded','false');
    $$('.chapter-toc a').forEach(a=>a.classList.toggle('current',a.hash===location.hash));
  }
- if(ws){state.started=location.hash;save()}
+ if(ws||key==='quick'){state.started=location.hash;save()}
  document.title=(chapter?chapter.title:$('#main h1').textContent)+' · Quant 求职实战';
- $$('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+(chapter?'home':ws?'practice':group)));
+ $$('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+(chapter?'home':ws?'practice':group==='fast'?'routes':group)));
  if(key==='main')$('#main').focus();
  requestAnimationFrame(()=>focusSection(key));
 }

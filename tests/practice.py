@@ -12,13 +12,14 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ("basics", "panel", "factors", "pair", "train", "monitor", "coding")
+TASKS = ("quick", "basics", "panel", "factors", "pair", "train", "monitor", "coding")
 EXTRA = {
     "panel": ("--market", "results_A_dev/market.csv"),
     "pair": ("--ledger", "results_A/ledger.csv"),
     "train": ("--test",),
 }
 EXPECTED = {
+    "quick": ("两条时间边界", "双边费用", "修改未来版本"),
     "basics": ("点积",), "panel": ("5955",), "factors": ("4/4",),
     "pair": ("63 期", "-14.55", "+8.24"), "coding": ("4.892%",),
     "train": ("开发期锁定 tree", "0.18917898", "0.27121419", "-0.26250"),
@@ -109,7 +110,7 @@ def validate(work, packs, project):
     unpack(packs["reference"], reference, True)
     for name in TASKS:
         run(student, f"practice/check_{name}.py", missing=True)
-    print("七个空白入口均提示未实现")
+    print("八个空白入口均提示未实现")
     for name in TASKS:
         fill(student/f"practice/{name}.py", reference/f"practice/answers/{name}.py")
     assert project == (ROOT/"projects/A.py").read_bytes()

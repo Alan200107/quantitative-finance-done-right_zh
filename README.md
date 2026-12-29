@@ -4,6 +4,14 @@
 
 面向 Quantitative Researcher 与 Quant ML Researcher。先写下预判，拿空白任务自己实现，再用另一种算法或纸笔验算。最后合上代码，用一分钟讲清楚结论、反例和还缺的证据。教材的答案与 AI 生成参考实现分别折叠。
 
+**[第一周 12 小时](https://alan200107.github.io/quantitative-finance-done-right_zh/#fast)** · **[四笔机会的小交付](https://alan200107.github.io/quantitative-finance-done-right_zh/#quick)** · **[随机午读](https://alan200107.github.io/quantitative-finance-done-right_zh/#lunch)**
+
+- 只有几分钟，抽取一个原有短例，先口算再看正文。12 节均有先修提示，收藏和已读沿用原地址。
+- 有 15–30 分钟，做快速路线中的一个动作。9 小时分段练习覆盖概率、时点、配对、回归和时序。
+- 有电脑，用 3 小时完成[小交付](practice/quick.md)。从 [11 行输入与两个空白函数](practice/quick.py)开始，运行 `python practice/check_quick.py` 验收。只需标准库。把预测、费用账本和未来扰动的失败记录留在本地。
+
+快速路线计入 79 小时。小交付代替现场编程第一题，并复用第 1、2 章与纠错时间。按预算衔接还剩约 67 小时，必须完成实际面板、逐折训练与监控。
+
 ## 主线约 79 小时
 
 按已经会写基本 Python、首次独立做量化研究估算。包括 Python 补习、安装、调试、两份简报、错题和复跑。以下预算未经学员实测。数学需要全面补习或初次学 Python 时，可能超过 80 小时。
@@ -112,7 +120,7 @@ python3 build.py
 python3 build.py --check
 python3 tests/check.py
 node tests/labs.cjs
-.venv/bin/python tests/practice.py  # 从网页解包，检查七组学生入口与参考入口
+.venv/bin/python tests/practice.py  # 从网页解包，检查八组学生入口与参考入口
 ```
 
 可选浏览器测试依赖 Playwright 和 Chromium。已有本地 Chrome 时，可用环境变量 `CHROME_PATH` 指定可执行文件。运行 `node tests/browser.cjs` 以离线检查桌面和手机宽度、全书导航、实验、作答记录和文件下载。

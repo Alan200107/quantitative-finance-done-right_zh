@@ -105,7 +105,8 @@ def workshops():
             'factors':'A · OLS、HAC 与归因','train':'逐折训练与同成本比较',
             'monitor':'C · 校准、漂移与误停','coding':'现场编程三题'}
     blank=['requirements.txt','practice/cases.py','practice/factor_data.py','practice/fetch_french.py']
-    answers=[]
+    blank.extend(['practice/quick.py','practice/check_quick.py'])
+    answers=['practice/answers/quick.py']
     steps={}
     for slug,title in titles.items():
         intro,*sections=re.split(r'^### +',read(f'practice/{slug}.md'),flags=re.M)
@@ -164,6 +165,9 @@ def build():
     guide={file.stem:md(file.read_text(encoding='utf-8')) for file in sorted((ROOT/'source').glob('*.md')) if file.stem!='board'}
     guide['durations']=workload()
     guide['steps'],guide['packs']=workshops()
+    prompt,task=read('practice/quick.md').split('<!-- task -->')
+    guide['quick']=dict(prompt=md(prompt),task=md(task),solution=md(read('practice/answers/quick.md')),
+                        reference=md('```python\n'+read('practice/answers/quick.py')+'\n```'))
     guide['foundation']=foundation()
     guide['legacy']=json.loads(read('source/legacy.json'))
     guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]

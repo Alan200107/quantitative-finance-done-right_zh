@@ -1,3 +1,5 @@
+时间零碎时，先走[第一周 12 小时](#fast)，或抽一节[随机午读](#lunch)。已验收的同一任务不重复计时。
+
 [环境](#setup) → [数学诊断](#diagnosis) → [Python 补习](#basics) → [决策](#chR1) → [时点](#chR2) → [面板](#panel) → [排名](#chR3) → [统计误差和周报](#chR4) → [筛选](#chR5) → [预测](#chR6) → [仓位](#chR7) → [净值](#chR8) → [执行](#execution)。
 
 [项目 A](#A) → [配对](#pair) → [月度归因](#factors) → [M1](#chM1) → [实际训练](#train) → [M2](#chM2) → [项目 C](#C) → [监控](#monitor) → [白板题](#board) → [现场编程](#coding) → [项目答辩](#interview)。

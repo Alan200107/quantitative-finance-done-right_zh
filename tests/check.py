@@ -97,6 +97,18 @@ def check_book(work):
         assert [u['id'] for u in lab['units']]==[slug+str(i) for i in range(1,4)]
         assert lab['solution'] and ('reference' in lab)==(slug!='execution')
     print('主线 79 小时，含选读 95 小时，8 组独立任务 / 24 节')
+    blocks=[int(m) for row in re.findall(r'^\| ([\d +]+) \|',read('source/fast.md'),re.M)
+            for m in row.split('+')]
+    mini=[int(m) for row in re.findall(r'^\*\*([\d +]+) 分钟 ·',read('practice/quick.md'),re.M)
+          for m in row.split('+')]
+    assert all(15<=v<=30 for v in blocks+mini)
+    assert sum(blocks)==540 and sum(mini)==180
+    lunch=re.findall(r'^\d+\. \[([^]]+)\]\(#s([^)]+)\)　先修.+？$',read('source/lunch.md'),re.M)
+    assert len(lunch)==len({uid for _,uid in lunch})==12
+    corpus='\n'.join(f.read_text() for f in (root/'chapters').glob('*.md'))
+    for title,uid in lunch:
+        assert uid in current and f'### {uid} {title}\n' in corpus,(title,uid)
+    print('快速路线',len(blocks),'段 + 小交付',len(mini),'段，合计 720 分钟，12 个午读标题与原节一致')
     route=read('source/first.md')
     assert re.findall(r'\]\(#ch(R\d+)\)',route)==expected[:8]
     for page in (root/'source').glob('*.md'):

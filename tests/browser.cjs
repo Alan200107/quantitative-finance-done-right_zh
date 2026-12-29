@@ -19,6 +19,38 @@ async function regression() {
       await p.goto(url);
       await p.waitForSelector('.item');await capture('home');
       assert.equal(await p.locator('.item').count(),14);
+      await p.locator('.hero a[href="#fast"]').click();
+      await p.locator('#fast').waitFor();
+      await p.waitForTimeout(80);await capture('fast');
+      await p.locator('#fast>.jump a[href="#quick"]').click();
+      await p.waitForURL('**#quick');
+      assert.equal(await p.locator('#quick details[open]').count(),0);
+      const zip=p.waitForEvent('download');
+      await p.locator('#quick > [download]').click();
+      assert.equal((await zip).suggestedFilename(),'quant-blank.zip');
+      await p.locator('#quick textarea').fill('先记截止 5 的预测 <B2>');
+      await p.reload();
+      assert.equal(await p.locator('#quick textarea').inputValue(),'先记截止 5 的预测 <B2>');
+      await p.locator('#quick .solution summary').click();
+      assert.equal(await p.locator('#quick .reference[open]').count(),0);
+      await p.locator('nav a[href="#home"]').click();
+      await p.locator('.hero a[href="#lunch"]').click();
+      await p.waitForURL('**#lunch');
+      await p.locator('#today a').waitFor();
+      await p.waitForTimeout(80);await capture('lunch');
+      assert.equal(await p.locator('#lunchtime li a').count(),12);
+      const pick=()=>p.locator('#today a').getAttribute('href');
+      const previous=await pick();
+      await p.locator('#redraw').click();
+      const chosen=await pick();
+      assert.notEqual(previous,chosen);
+      await p.reload();
+      assert.equal(await pick(),chosen);
+      assert.deepEqual(await p.evaluate(()=>state.done),{});
+      await p.locator('#today a').click();
+      await p.waitForURL('**'+chosen);
+      await p.locator('[data-read="'+chosen.slice(2)+'"]').waitFor();
+      await p.locator('nav a[href="#home"]').click();
       await p.locator('.hero a[href="#routes"]').click();
       await p.waitForSelector('#hours table');
       assert.equal(await p.locator('#hours>.text>.scrolltable tbody tr').count(),16);
@@ -173,7 +205,7 @@ async function regression() {
         }
         let count=0,m=0,topics=0;
         function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
-        for(const id of ['home','routes','project','practice','review',...Object.keys(guide.steps),'ch0'])open(id);
+        for(const id of ['home','routes','fast','project','practice','review',...Object.keys(guide.steps),'ch0'])open(id);
         topics+=document.querySelectorAll('.topic').length;
         for(const i of parts.flatMap(part=>part.chs.map(c=>c.n))){
           const ends={R2:'#panel',R8:'#execution',M1:'#train',T2:'#B',M2:'#C',D1:'#board'};
