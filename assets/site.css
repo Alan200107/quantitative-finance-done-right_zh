@@ -33,6 +33,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 .route-content>.area:first-child{margin-top:8px}
 :is(#hours,#method) table{min-width:0;width:100%;font-variant-numeric:tabular-nums}
 :is(#hours,#method) :is(td,th):nth-child(2){white-space:nowrap;text-align:right;color:var(--green);font-weight:600}
+#screen :is(td,th):first-child{white-space:nowrap}
 .draft{display:block;color:var(--green);font-weight:600;font-size:15px}
 .draft textarea{font-weight:400;color:var(--ink);font-size:16px}
 .unit h2{overflow-wrap:anywhere}

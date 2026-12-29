@@ -4,13 +4,13 @@
 
 面向 Quantitative Researcher 与 Quant ML Researcher。先写下预判，拿空白任务自己实现，再用另一种算法或纸笔验算。最后合上代码，用一分钟讲清楚结论、反例和还缺的证据。教材的答案与 AI 生成参考实现分别折叠。
 
-**[第一周 12 小时](https://alan200107.github.io/quantitative-finance-done-right_zh/#fast)** · **[四笔机会的小交付](https://alan200107.github.io/quantitative-finance-done-right_zh/#quick)** · **[随机午读](https://alan200107.github.io/quantitative-finance-done-right_zh/#lunch)**
+**[第一周 12 小时](https://alan200107.github.io/quantitative-finance-done-right_zh/#fast)** · **[40 分钟闭卷模拟与自评](https://alan200107.github.io/quantitative-finance-done-right_zh/#screen)** · **[四笔机会的小交付](https://alan200107.github.io/quantitative-finance-done-right_zh/#quick)** · **[随机午读](https://alan200107.github.io/quantitative-finance-done-right_zh/#lunch)**
 
 - 只有几分钟，抽取一个原有短例，先口算再看正文。12 节均有先修提示，收藏和已读沿用原地址。
 - 有 15–30 分钟，做快速路线中的一个动作。9 小时分段练习覆盖概率、时点、配对、回归和时序。
-- 有电脑，用 3 小时完成[小交付](practice/quick.md)。从 [11 行输入与两个空白函数](practice/quick.py)开始，运行 `python practice/check_quick.py` 验收。只需标准库。把预测、费用账本和未来扰动的失败记录留在本地。
+- 有电脑，用 3 小时完成[小交付](practice/quick.md)。其中 40 分钟用于一次闭卷尝试，按正确性、时间隔离、调试和解释自评。用余下 140 分钟补测与复盘。从 [11 行输入与两个空白函数](practice/quick.py)开始，运行 `python practice/check_quick.py` 验收。只需标准库。把预测、费用账本和未来扰动的失败记录留在本地。
 
-快速路线计入 79 小时。小交付代替现场编程第一题，并复用第 1、2 章与纠错时间。按预算衔接还剩约 67 小时，必须完成实际面板、逐折训练与监控。
+快速路线计入 79 小时。通过跨书小测后，仅免重复的配对或优化推导。小交付代替现场编程第一题，并复用第 1、2 章与纠错时间。按预算衔接还剩约 67 小时，必须完成实际面板、逐折训练与监控。
 
 ## 主线约 79 小时
 

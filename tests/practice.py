@@ -2,6 +2,7 @@
 import ast
 import csv
 import hashlib
+from html import unescape
 from base64 import b64decode
 from io import BytesIO
 import json
@@ -103,7 +104,7 @@ def monthly_data(folder):
     print("离线月表取数、单位、校验值与拒绝重复月、缺月、缺失值通过")
 
 
-def validate(work, packs, project):
+def validate(work, packs, project, screen):
     assert set(packs) == {"blank", "reference"}
     student, reference = work/"blank", work/"reference"
     unpack(packs["blank"], student, False)
@@ -114,6 +115,10 @@ def validate(work, packs, project):
     print("八个空白入口及面板选做均提示未实现")
     for name in TASKS:
         fill(student/f"practice/{name}.py", reference/f"practice/answers/{name}.py")
+    # 照读者实际看到的闭卷核对代码测试，在填好的空白包中不读答案目录。
+    checks = unescape(screen.split('<pre class="python"><code>')[1].split('</code>')[0])
+    run(student, "-c", checks)
+    print("闭卷模拟的封卷断言通过")
     assert project == (ROOT/"projects/A.py").read_bytes()
     for folder in (student, reference):
         (folder/"A.py").write_bytes(project)
@@ -148,4 +153,4 @@ if __name__ == "__main__":
     page = (ROOT/"index.html").read_text(encoding="utf-8")
     _, guide, files = json.JSONDecoder().raw_decode(page.split("const [parts,guide,files]=", 1)[1])[0]
     with TemporaryDirectory() as tmp:
-        validate(Path(tmp), guide["packs"], b64decode(files["A.py"], validate=True))
+        validate(Path(tmp), guide["packs"], b64decode(files["A.py"], validate=True), guide["screen"])

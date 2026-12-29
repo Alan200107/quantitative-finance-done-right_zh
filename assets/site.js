@@ -16,6 +16,7 @@ for(const c of chapters){
 const standalone=Object.fromEntries(guide.board.map((x,i)=>['board'+(i+4),x.title]));
 standalone.audit='项目 A 评审清单';
 standalone.quick='四笔机会 · 独立小交付';
+standalone.screen='首次独立编程模拟';
 for(let i=1;i<=10;i++)owners.set('math'+i,foundation);
 const workshops=Object.values(guide.steps), sessions=new Map([['data',guide.steps.factors],['versions',guide.steps.panel]]);
 const tasks=workshops.flatMap(w=>w.units);
@@ -218,10 +219,18 @@ function workshop(w){
    ${w.reference?`<details class="reference"><summary>AI 生成参考实现与参考包</summary><p>解压到新目录，避免覆盖自己的作业。运行 <code>python practice/check_${w.slug}.py --reference</code> 核对。</p>${download('quant-reference.zip',guide.packs.reference,'参考包 · 含快速任务与七组实现')}<div class="text">${w.reference}</div></details>`:''}
    <div class="pager">${href('#review','查看笔记')+href('#'+next[0],next[1]+' →','solid')}</div>`,'',w.slug);
 }
+function screenPage(){
+ return layout(standalone.screen,`${blankPack()}
+  <div class="text">${guide.screen}</div>
+  <label class="draft">本机记录 · 用时、失败用例、提示级别、四项分数
+  <textarea rows="4" data-draft="screen" placeholder="日期 / 首测或复测 / 正确性、时间隔离、调试、解释各 0–2 分">${escapeHTML(state.notes.screen||'')}</textarea></label>
+  <div class="jump">${href('#fast','快速路线')+href('#quick','完成小交付')+href('#interview','项目答辩')}</div>`,
+  '闭卷 40 分钟 · 计入四笔机会的 3 小时','screen');
+}
 function fastPage(){
  const q=guide.quick;
  return layout('第一周 · 12 小时快速路线',`
- <div class="jump">${href('#quick','3 小时小交付')+href('#lunch','随机午读')+href('#hours','79 小时全路线')}</div>
+ <div class="jump">${href('#screen','40 分钟闭卷')+href('#quick','3 小时小交付')+href('#lunch','随机午读')+href('#hours','79 小时全路线')}</div>
  <div class="text">${guide.fast}</div>
  <section id="quick" class="area">
   <h2>四笔机会 · 3 小时独立交付</h2>
@@ -267,7 +276,7 @@ function projectPage(){
  ${guidePage('audit','项目 A · 交付前自己审一遍')}`)
 }
 function practice(){
- return layout('练习与模拟面试',`<div class="jump">${href('#sample','45 分钟试做')+href('#board','概率白板题')+href('#interview','项目深挖')+href('#review','查看错题')}</div>
+ return layout('练习与模拟面试',`<div class="jump">${href('#screen','独立编程模拟')+href('#sample','45 分钟试做')+href('#board','概率白板题')+href('#interview','项目深挖')+href('#review','查看错题')}</div>
  <section id="tasks"><h2>独立实作</h2>${workshopLinks()}${href('#setup','环境与空白包 →')}</section>
  ${chapters.map(c=>`<div class="exercise"><strong>${c.num}　${c.title}</strong><small>${c===foundation?'从回本涨幅到最小方差组合，复习五组基础概念。':c.ask}</small>${sublinks(c)}</div>`).join('')}
  <section class="area" id="board"><h2>概率白板题<small>约 ${hours("board")} h</small></h2>${guide.board.map((p,i)=>drill(p,i,'board'+(i+4))).join('')}${href('#coding','接着做现场编程 →')}</section>
@@ -280,7 +289,7 @@ function review(){
  const notes=chapters.filter(c=>state.notes[c.n]).map(c=>href('#work'+c.n,c.num+'　'+c.title,'record'));
  for(const [id,label] of Object.entries(standalone)){
    if(state.pins[id])pins.push(`<div class="record flex">${href('#'+id,label)}<button data-unpin="${id}" class="minor">取消收藏</button></div>`);
-   if(state.notes[id])notes.push(`<details><summary>${label} · ${sessions.has(id)||id==='quick'?'实作记录':'旧版笔记'}</summary><p class="old-note">${escapeHTML(state.notes[id])}</p>${href('#'+id,'回到题目 →')}</details>`);
+   if(state.notes[id])notes.push(`<details><summary>${label} · ${sessions.has(id)||id==='quick'||id==='screen'?'实作记录':'旧版笔记'}</summary><p class="old-note">${escapeHTML(state.notes[id])}</p>${href('#'+id,'回到题目 →')}</details>`);
  }
  const block=(t,arr,emp)=>`<h2>${t} <small>${arr.length}</small></h2>${arr.join('')||'<p class="aside">'+emp+'</p>'}`;
  const planned=entries.map(([n,time])=>`<div class="flex record">${href(destination(n),(time<=Date.now()?'到期　':new Date(time).toLocaleDateString('zh-CN')+'　')+(chapterBy(n)?.title||standalone[n]))}<button class="minor" data-clear="${n}">完成复习</button></div>`);
@@ -348,16 +357,17 @@ function navigate(){
  chapter=owners.get(key)||null;
  if(chapter)group='ch'+chapter.n;
  else if(ws)group='task-'+ws.slug;
+ else if(key==='screen')group='screen';
  else if(['fast','quick','lunch'].includes(key))group='fast';
  else if(['setup','diagnosis','first','routes','hours','method','roles'].includes(key))group='routes';
  else if(['project','sample','solution','A','B','C','audit'].includes(key))group='project';
  else if(['practice','tasks','interview','board'].includes(key)||Object.hasOwn(standalone,key))group='practice';
  else if(key==='review')group='review';
  if(active!==group||group==='home'||group==='review'){
-  $('#main').innerHTML=chapter?reader(chapter):ws?workshop(ws):({home,review,fast:fastPage,routes:routePage,project:projectPage,practice})[group]();
+  $('#main').innerHTML=chapter?reader(chapter):ws?workshop(ws):({home,review,screen:screenPage,fast:fastPage,routes:routePage,project:projectPage,practice})[group]();
   if(chapter)setReader(chapter);
   if(group==='fast'){pickLunch();$('#redraw').onclick=()=>pickLunch(true)}
-  if(ws||group==='fast'){
+  if(ws||group==='fast'||group==='screen'){
     markButtons();
     $$('[data-draft]').forEach(el=>el.oninput=()=>{state.notes[el.dataset.draft]=el.value;save()});
   }
@@ -369,9 +379,9 @@ function navigate(){
    $('.navwrap').classList.remove('opened');$('#chapMenu').textContent='本章目录 ＋';$('#chapMenu').setAttribute('aria-expanded','false');
    $$('.chapter-toc a').forEach(a=>a.classList.toggle('current',a.hash===location.hash));
  }
- if(ws||key==='quick'){state.started=location.hash;save()}
+ if(ws||key==='quick'||key==='screen'){state.started=location.hash;save()}
  document.title=(chapter?chapter.title:$('#main h1').textContent)+' · Quant 求职实战';
- $$('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+(chapter?'home':ws?'practice':group==='fast'?'routes':group)));
+ $$('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+(chapter?'home':ws||group==='screen'?'practice':group==='fast'?'routes':group)));
  if(key==='main')$('#main').focus();
  requestAnimationFrame(()=>focusSection(key));
 }

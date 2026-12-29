@@ -109,6 +109,11 @@ def check_book(work):
     for title,uid in lunch:
         assert uid in current and f'### {uid} {title}\n' in corpus,(title,uid)
     print('快速路线',len(blocks),'段 + 小交付',len(mini),'段，合计 720 分钟，12 个午读标题与原节一致')
+    intervals=[tuple(map(int,x)) for x in re.findall(r'^\| (\d+)–(\d+) \|',read('source/screen.md'),re.M)]
+    assert intervals[0][0]==0 and intervals[-1][1]==40
+    assert all(5<=b-a<=10 for a,b in intervals)
+    assert all(b==c for (_,b),(c,_) in zip(intervals,intervals[1:]))
+    assert 140+intervals[-1][1]==sum(mini)
     route=read('source/first.md')
     assert re.findall(r'\]\(#ch(R\d+)\)',route)==expected[:8]
     for page in (root/'source').glob('*.md'):

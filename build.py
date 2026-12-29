@@ -22,8 +22,17 @@ def dump(obj):
     return json.dumps(obj,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 def binary(path):
     return base64.b64encode((ROOT/path).read_bytes()).decode()
+COURSE_LINKS = {
+    "https://alan200107.github.io/LLM-done-right_zh/#unit-25-read-3",
+    "https://alan200107.github.io/LLM-done-right_zh/projects/fast.html",
+    "https://alan200107.github.io/operations-research-done-right_zh/#ch05-s12",
+    "https://alan200107.github.io/operations-research-done-right_zh/#cA-s11",
+}
+
 def links(m):
     path=unquote(m[1])
+    if path in COURSE_LINKS:
+        return m[0]+' target="_blank" rel="noopener noreferrer"'
     if path.startswith('#') or path=='https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html':
         return m[0]
     if path in ('../examples/core04.py','../projects/audit/任务单.md','../projects/audit/daily_pnl.csv'):

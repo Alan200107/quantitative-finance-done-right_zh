@@ -22,6 +22,27 @@ async function regression() {
       await p.locator('.hero a[href="#fast"]').click();
       await p.locator('#fast').waitFor();
       await p.waitForTimeout(80);await capture('fast');
+      assert.equal(await p.locator('#fast a[target="_blank"][href^="https://alan200107.github.io/"]').count(),4);
+      await p.locator('#fast>.jump a[href="#screen"]').click();
+      await p.locator('#screen').waitFor();
+      await p.waitForTimeout(100);await capture('screen');
+      assert.equal(await p.locator('#screen details[open]').count(),0);
+      assert.equal(await p.locator('#screen .hint > summary:visible').count(),1);
+      const hints=p.locator('#screen .hint > summary');
+      for(let i=0;i<3;i++){
+        await hints.nth(i).click();
+        assert.equal(await p.locator('#screen .hint[open]').count(),i+1);
+        assert.equal(await p.locator('#screen .grading[open]').count(),0);
+      }
+      await p.locator('#screen .grading summary').click();
+      assert.equal(await p.locator('#screen .grading tbody tr').count(),4);
+      await p.locator('#screen textarea').fill('试做 <7/8> 已改错');
+      await p.reload();
+      assert.equal(await p.locator('#screen textarea').inputValue(),'试做 <7/8> 已改错');
+      assert.equal(await p.locator('#screen details[open]').count(),0);
+      await p.locator('#screen>.jump a[href="#interview"]').click();
+      await p.locator('#interview a[href="#screen"]').click();
+      await p.locator('#screen>.jump a[href="#fast"]').click();
       await p.locator('#fast>.jump a[href="#quick"]').click();
       await p.waitForURL('**#quick');
       assert.equal(await p.locator('#quick details[open]').count(),0);
@@ -212,7 +233,7 @@ async function regression() {
         }
         let count=0,m=0,topics=0;
         function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
-        for(const id of ['home','routes','fast','project','practice','review',...Object.keys(guide.steps),'ch0'])open(id);
+        for(const id of ['home','routes','fast','screen','project','practice','review',...Object.keys(guide.steps),'ch0'])open(id);
         topics+=document.querySelectorAll('.topic').length;
         for(const i of parts.flatMap(part=>part.chs.map(c=>c.n))){
           const ends={R2:'#panel',R8:'#execution',M1:'#train',T2:'#B',M2:'#C',D1:'#board'};
