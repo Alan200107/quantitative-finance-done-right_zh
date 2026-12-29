@@ -29,14 +29,14 @@ POLICIES = [
     Policy("skew", 10, 1, 6),
     Policy("skew_tight", 10, 1, 3),
 ]
-SCENARIOS = {"quiet": 0.03, "base": 0.20, "stress": 0.45}
+INFORMED_RATE = 0.20
 
 
 @dataclass(frozen=True)
 class Event:
     event: int
     side: int           # 客户买 +1，客户卖 -1
-    type_u: float       # 小于场景阈值时，模拟中判为知情者
+    type_u: float       # 小于知情者比例时，模拟中判为知情者
     fill_u: float       # 各策略共用同一次均匀抽样
 
 
@@ -61,8 +61,7 @@ def probability(informed, distance):
     return min(1.0, max(0.0, base*(1-(distance-10)/slope)))
 
 
-def replay(events, scenario, policy, fee=FEE):
-    threshold = SCENARIOS[scenario]
+def replay(events, policy, fee=FEE):
     cash = inventory = peak = drawdown = max_abs = 0
     fills = informed_fills = blocked = markout = carry = 0
     mid = START
@@ -70,7 +69,7 @@ def replay(events, scenario, policy, fee=FEE):
     for e in events:
         bid, ask = quote(policy, mid, inventory)
         # 当前报价已冻结，才揭示客户方向、成交与下一刻中间价。
-        informed = e.type_u < threshold
+        informed = e.type_u < INFORMED_RATE
         price = ask if e.side == 1 else bid
         enabled = price is not None
         prob = probability(informed, e.side*(price-mid)) if enabled else 0.0
@@ -96,7 +95,7 @@ def replay(events, scenario, policy, fee=FEE):
         max_abs = max(max_abs, abs(inventory))
         peak = max(peak, equity)
         drawdown = max(drawdown, peak-equity)
-        ledger.append(dict(scenario=scenario, policy=policy.name, event=e.event,
+        ledger.append(dict(scenario="base", policy=policy.name, event=e.event,
                            mid=mid, bid=bid, ask=ask, side=e.side, informed=int(informed),
                            p_fill=round(prob, 6), dq=dq, fill_price=price if executed else None,
                            fee=cost, mid_after=next_mid, inventory=inventory, cash=cash,
@@ -109,12 +108,12 @@ def replay(events, scenario, policy, fee=FEE):
     close_cost = abs(inventory)*(EXIT_HALF+fee)
     cash -= terminal_dq*close_price + abs(terminal_dq)*fee
     assert cash == carry + markout - fills*fee - close_cost
-    ledger.append(dict(scenario=scenario, policy=policy.name, event="close",
+    ledger.append(dict(scenario="base", policy=policy.name, event="close",
                        mid=mid, bid=None, ask=None, side=None, informed=None, p_fill=None,
                        dq=terminal_dq, fill_price=close_price if terminal_dq else None,
                        fee=abs(terminal_dq)*fee, mid_after=mid, inventory=0, cash=cash,
                        carry=0, markout=-abs(terminal_dq)*EXIT_HALF, equity=cash))
-    summary = dict(scenario=scenario, policy=policy.name, half=policy.half,
+    summary = dict(scenario="base", policy=policy.name, half=policy.half,
                    skew=policy.skew, limit=policy.limit, events=len(events),
                    fills=fills, blocked=blocked, fill_rate=fills/len(events),
                    informed_share=informed_fills/fills if fills else None,
@@ -128,7 +127,7 @@ def replay(events, scenario, policy, fee=FEE):
 def check():
     # 已知客户买一股，随后中间价涨 40 厘。卖单本身亏 30，再付进出费用和强平价差。
     one = [Event(1, 1, 0.1, 0.0)]
-    result, rows = replay(one, "base", POLICIES[0])
+    result, rows = replay(one, POLICIES[0])
     assert rows[0]["cash"] == START+10-FEE and rows[0]["inventory"] == -1
     assert result["gross_markout"] == -30 and result["net"] == -42
     assert rows[-1]["inventory"] == 0 and rows[-1]["cash"] == -42
@@ -136,12 +135,12 @@ def check():
     for sign in (-1, 1):
         events = [Event(i, sign, 1.0, 0.0) for i in range(1, 6)]
         events.append(Event(6, -sign, 1.0, 0.0))
-        result, rows = replay(events, "base", POLICIES[-1])
+        result, rows = replay(events, POLICIES[-1])
         assert result["blocked"] == 2 and result["max_abs_inventory"] == 3
         assert rows[-2]["inventory"] == -2*sign
-        zero_fee, _ = replay(events, "base", POLICIES[-1], 0)
+        zero_fee, _ = replay(events, POLICIES[-1], 0)
         assert zero_fee["net"]-result["net"] == (4+2)*FEE
-    no_fill, _ = replay([Event(1, 1, 0.9, 0.99)], "base", POLICIES[0])
+    no_fill, _ = replay([Event(1, 1, 0.9, 0.99)], POLICIES[0])
     assert no_fill["net"] == 0 and no_fill["mean_markout"] is None
     assert generate(77, 10) == generate(77, 10)
 
@@ -156,43 +155,35 @@ def save(path, rows):
 def report(seed, n, table):
     intro = f"""# 做市报价复盘 · 模拟订单流
 
-固定种子 {seed}，每个场景 {n} 个事件。各方案共用客户方向、类型抽样和成交抽样。
+随机种子 {seed}，四种策略共用 {n} 个事件的客户方向、客户类型和成交抽样。
 下表金额单位为厘，每股手续费 {FEE} 厘，最终平仓每股另跨 {EXIT_HALF} 厘半价差。
 回撤按现金加库存市值的累计损益计算，以零为初始峰值，包含最终平仓。
 
-| 场景 | 方案 | 成交率 | 成交中知情占比 | 单笔成交后损益（费前） | 库存峰值 | 最大回撤 | 净损益 |
-|---|---|---:|---:|---:|---:|---:|---:|"""
+| 方案 | 成交率 | 成交中知情占比 | 单笔成交后损益（费前） | 库存峰值 | 最大回撤 | 净损益 |
+|---|---:|---:|---:|---:|---:|---:|"""
     lines = [intro]
     index = {}
     for r in table:
-        index[r["scenario"], r["policy"]] = r
+        index[r["policy"]] = r
         share = "无成交" if not r["fills"] else f"{r['informed_share']:.1%}"
         unit = "无成交" if not r["fills"] else f"{r['mean_markout']:.2f}"
-        lines.append(f"| {r['scenario']} | {r['policy']} | {r['fill_rate']:.1%} | {share} "
+        lines.append(f"| {r['policy']} | {r['fill_rate']:.1%} | {share} "
                      f"| {unit} | {r['max_abs_inventory']} | {r['max_drawdown']} | {r['net']} |")
-    base, tight = index["base", "fixed"], index["base", "skew_tight"]
+    skew, tight = index["skew"], index["skew_tight"]
     lines.append(f"""
 ## 评审意见
 
-基准场景下，收紧库存的偏移方案相对固定报价，库存峰值从 {base['max_abs_inventory']} 到 {tight['max_abs_inventory']} 股，
-最大回撤从 {base['max_drawdown']} 到 {tight['max_drawdown']} 厘，净损益差为 {tight['net']-base['net']:+d} 厘。
-比较 fixed 与 skew 可单独检验报价偏移，再比较 skew 与 skew_tight 才能分离限额变化。
-wide 只改变半价差。请同时检查成交率和成交中的知情比例，少成交也可能减少总亏损。
-
-先保留库存硬限额。仅凭这一次回放无法支持实盘采用。下一步在未见过的种子上配对复测，
-并用实际订单分层校验成交机制，观察风险缓解是否以明显降低成交为代价。
+保持报价偏移规则不变，从 skew 换到 skew_tight，库存上限从 {skew['limit']} 股降到 {tight['limit']} 股。
+最大回撤从 {skew['max_drawdown']} 变为 {tight['max_drawdown']} 厘，净损益变化 {tight['net']-skew['net']:+d} 厘。
+这条订单流无法证明收紧限额总能减小回撤。建议保留硬限额，在独立订单流上配对复测。
 
 ## 复核路径
 
-- events.csv 记录外生事件。客户买卖等概率。quiet、base、stress 中知情者概率各为 3%、20%、45%。
-  知情客户到达后中间价沿其交易方向变动 40 厘，普通客户到达后不动，无论是否成交。
-- ledger.csv 用客户方向 side 和做市商持仓变动 dq 区分双方。正库存时偏移方案降低双边报价。
-  每个事件先报价，再揭示客户。距离中间价 10 厘时，知情者和普通客户的成交概率分别为 90%、15%。
-  因此 base 下未触发限额的固定报价，理论成交率 30%，成交后知情概率 60%，单笔费前期望损益 −14 厘。
-- summary.csv 里，净损益等于原库存盯市损益加新成交盯市损益，减交易手续费和最终平仓成本。
-  close 行单独记录强平，未计入日常成交率。未成交时单笔统计留空。
-- 报价与成交概率的关系为人为设定。客户方向、价格变化和到达时机不受策略影响，未模拟排队、延迟、融资或价格冲击。
-  模拟器可见的知情标签仅作事后诊断，报价函数不能使用这个标签。
+- events.csv 中客户买卖等概率，知情者占比设为 {INFORMED_RATE:.0%}。知情者到达时中间价沿其交易方向变动 40 厘，即使没有成交。
+- ledger.csv 先记录报价，再揭示客户方向和类型。close 行单独记录清仓，未计入日常成交率。
+- summary.csv 的净损益等于旧仓损益加新成交贡献，扣除交易手续费与清仓成本。无成交时单笔统计留空。
+
+成交概率由模拟器设定。客户方向、价格变化和到达时机不受策略影响，未模拟排队、延迟、融资或价格冲击。
 """)
     return "\n".join(lines)
 
@@ -209,17 +200,12 @@ def main():
     out.mkdir(exist_ok=True)
     events = generate(args.seed, args.events)
     save(out/"events.csv", [asdict(e) for e in events])
-    summary = []
-    with (out/"ledger.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = None
-        for scenario in SCENARIOS:
-            for policy in POLICIES:
-                result, rows = replay(events, scenario, policy)
-                summary.append(result)
-                if writer is None:
-                    writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-                    writer.writeheader()
-                writer.writerows(rows)
+    summary, ledger = [], []
+    for policy in POLICIES:
+        result, rows = replay(events, policy)
+        summary.append(result)
+        ledger.extend(rows)
+    save(out/"ledger.csv", ledger)
     save(out/"summary.csv", summary)
     (out/"decision.md").write_text(report(args.seed, args.events, summary), encoding="utf-8")
     print("复核通过。请查看", out/"decision.md")

@@ -31,6 +31,8 @@ for(const id of chapters){
     knob.oninput();
     assert(Number.isFinite(result()),id+' '+knob.value);
     outputs.add(result());
+    if(id==='T1' && knob.value===1)assert.equal(result(),59.3994);
+    if(id==='R6' && knob.value===-4)assert.equal(result(),3.4);
     assert.doesNotMatch(elements['#graph'].innerHTML,/NaN|Infinity/,id);
   }
   assert(outputs.size>1,id+' 移动滑块时输出必须变化');

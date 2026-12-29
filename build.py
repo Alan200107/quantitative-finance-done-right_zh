@@ -24,8 +24,8 @@ def links(m):
     path=unquote(m[1])
     if path.startswith('#'):
         return m[0]
-    if path.startswith('audit/'):
-        f='projects/audit/'+path.split('/')[1]
+    if path in ('../examples/core04.py','../projects/audit/任务单.md','../projects/audit/daily_pnl.csv'):
+        f=path[3:]
         return 'href="data:application/octet-stream;base64,'+binary(f)+'" download="'+Path(f).name+'"'
     raise ValueError(path)
 
@@ -83,6 +83,27 @@ def foundation():
     assert len(data['extra'])==10
     return data
 
+def workload():
+    """从学习路线的分项表计算章首和项目时长，单位为小时。"""
+    def ranges(line):
+        return [(int(a),int(b)) for a,b in re.findall(r'(\d+)–(\d+)',line)]
+    def add(items):
+        return [sum(nums)/60 for nums in zip(*items)]
+    hours={}
+    for line in read('source/hours.md').splitlines():
+        m=re.match(r'^\| .*?\]\(#ch(\w+)\) \|',line)
+        if m and len(ranges(line))==3:
+            hours[m[1]]=add(ranges(line))
+    steps=[ranges(line) for line in read('source/method.md').splitlines()
+           if line.startswith('|') and len(ranges(line))==3]
+    assert len(hours)==14 and len(steps)==4
+    for name,parts in zip('ABC',zip(*steps)):
+        hours[name]=add(parts)
+    for name in ('board','interview'):
+        row,=re.findall(r'\]\(#'+name+r'\) \| ([\d.]+) \| ([\d.]+) \|',read('source/hours.md'))
+        hours[name]=list(map(float,row))
+    return hours
+
 def build():
     parts=json.loads(read('source/outline.json'))
     for part in parts:
@@ -115,6 +136,7 @@ def build():
             ch['script']=binary(f'examples/{filename}.py')
             ch['filename']=filename+'.py'
     guide={file.stem:md(file.read_text(encoding='utf-8')) for file in sorted((ROOT/'source').glob('*.md')) if file.stem!='board'}
+    guide['durations']=workload()
     guide['foundation']=foundation()
     guide['legacy']=json.loads(read('source/legacy.json'))
     guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]

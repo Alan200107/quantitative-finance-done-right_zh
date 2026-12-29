@@ -30,7 +30,11 @@ $$
 
 ### 4.3 七天滚出三行，哪一天影响最大？
 
-[试做周报](#sample)按固定本金记单日净损益 $r_j$。把连续五天相加，起点每天向前挪一天。先在纸上写七天，空格表示该天不在窗口内。
+**周报手算。** 固定本金下，七天的净损益依次为 2、−1、3、0、−2、4、1 bp。每天向前滚动一天，算出三个五日和与均值。若只把第 3 天的损益加 1 bp，均值会变多少？改动第 1 天呢？
+
+<details><summary>核对手算 · 从每一天出现的次数推到均值方差</summary>
+
+空格表示该天不在窗口内。
 
 | 窗口 | 日 1 | 日 2 | 日 3 | 日 4 | 日 5 | 日 6 | 日 7 | 和（bp） |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -51,16 +55,18 @@ $$
 
 这里 $\bar Y$ 是三个五日和的平均值。若程序给出 $15\sigma^2/9$，说明它把 15 个非空单元格当成了 15 个独立冲击。
 
-**试做。** 先用 45 分钟独立[复核周报](#sample)，保存第一版判断，再读下面两节核对。
+</details>
+
+用这张小表测试代码，接着[复核周报](#sample)。写好三句话后再读 4.4 和 4.5 核对。已经从试做页完成周报的读者，直接往下读。
 
 ### 4.4 100 个窗口到底有多少证据？
 
-假定 104 天的净损益独立同分布、服从正态分布，单日标准差已知为 10 bp。复核时保留同事的均值算法，顺着下面四步查。
+假定 104 天的净损益独立同分布、服从正态分布，单日标准差已知为 10 bp。用下面四步核对刚才的结果。
 
-1. **先对窗口。** 读 [daily_pnl.csv](audit/daily_pnl.csv)，按原顺序检查 `day` 从 1 连续到 104，`pnl_bp` 都是有限数。五日窗口有 $104-5+1=100$ 个。先核第 1 至 5 天、第 100 至 104 天两笔，再算 100 笔的平均值。直接拿日均值乘 5 会改变两端的权重。
+1. **先对窗口。** 五日窗口有 $104-5+1=100$ 个。第 1 至 5 天和第 100 至 104 天分别合计 6.4609、2.0459 bp，100 个五日和的均值为 8.43 bp。直接拿日均值乘 5 会改变两端的权重。
 2. **重现原区间。** 单个五日和的方差是 $5\times10^2$。同事假定 100 个窗口独立，均值标准误取 $10\sqrt{5/100}=2.2361$ bp。双侧 95% 区间用均值加减 $1.96$ 倍标准误。这里单日标准差已知，且正态变量的线性组合仍为正态。
-3. **逐天数次数。** 前四天用到 1、2、3、4 次，最后四天倒过来，中间 96 天各用五次。先验总数 $2(1+2+3+4)+96\times5=500$，再算平方和 $2(1^2+2^2+3^2+4^2)+96\times25=2460$。
-4. **只替换标准误。** 沿用七天小表的公式，把分母的 3 换成 100，开方得 $10\sqrt{2460}/100=4.9598$ bp。用原均值重算上下限，最后统一四舍五入。
+3. **逐天数次数。** 前四天用到 1、2、3、4 次，最后四天倒过来，中间 96 天各用五次。总次数为 $2(1+2+3+4)+96\times5=500$，平方和为 $2(1^2+2^2+3^2+4^2)+96\times25=2460$。
+4. **只替换标准误。** 沿用七天小表的公式，把分母的 3 换成 100，开方得 $10\sqrt{2460}/100=4.9598$ bp。均值不变，95% 区间从 $[4.05,12.81]$ 扩至 $[-1.29,18.15]$ bp。区间下限已低于零。
 
 **面试时分清三个数。** 修正后的方差是原来的 $2460/500=4.92$ 倍，标准误是原来的 $\sqrt{4.92}\approx2.22$ 倍。独立样本的均值方差与样本数成反比，所以当前精度相当于 $100/4.92\approx20.33$ 个独立五日和。计算时仍保留全部 100 行。
 
@@ -80,41 +86,41 @@ $$
 
 ## 实战复盘
 
-先核首尾五日和分别为 6.4609、2.0459 bp。若对不上，先修窗口边界。若首尾和均值都一致，再查标准误。
-
-| 五日损益口径 | 均值 | 标准误 | 95% 区间（bp） |
-|---|---:|---:|---:|
-| 假定窗口独立 | 8.43 | 2.24 | [4.05, 12.81] |
-| 计入重叠 | 8.43 | 4.96 | [−1.29, 18.15] |
-
-> 五日平均净损益仍为 8.43 bp。计入相邻窗口共享的四天后，区间下限降至 −1.29 bp，应撤回“已确认平均净损益为正”的判断。建议先查实际仓位和日损益的时间依赖，再用未参与选择的时段复核。
+[对照周报的三句话示范](#solution)，检查自己是否说清了均值、区间下限和下一步。区间包含零时，仍无法排除亏损，也不能断言策略一定亏损。
 
 ## 动手实现
 
-先关掉答案，完成[周报试做](#sample)。下方脚本逐格数次数，可以用来核对自己的实现。直接运行可复现模拟数据，命令行加上下载的 CSV 路径会改为读表。再把第 3 天复制一行或改为 `nan`，确认程序会拒绝坏数据。
+这是[周报](#sample)的参考代码。`python3 core04.py` 复现模拟数据，`python3 core04.py daily_pnl.csv` 读取下载的表。两种命令都可加 `--window 1`，此时方差比应为 1。若在副本中删掉第 104 天、重复一天或把损益改成 `nan`，程序应拒绝读表。
 
 ```python
+import argparse
 import csv
-import sys
 from math import isclose, isfinite, sqrt
 from random import Random
 from statistics import mean
 
 def read_days(path):
-    days = []
     with open(path, encoding="utf-8-sig", newline="") as f:
-        header, *rows = csv.reader(f)
-        if header != ["day", "pnl_bp"] or len(rows) != 104:
-            raise ValueError("检查列名和记录数")
-        for i, (day, pnl) in enumerate(rows, 1):
-            if day != str(i) or not isfinite(float(pnl)):
-                raise ValueError(f"第 {i} 条记录异常")
-            days.append(float(pnl))
+        rows = csv.reader(f, strict=True)
+        if next(rows, None) != ["day", "pnl_bp"]:
+            raise ValueError("列名应为 day,pnl_bp")
+        days = []
+        for i, row in enumerate(rows, 1):
+            if len(row) != 2 or row[0] != str(i):
+                raise ValueError(f"第 {i} 条记录的列数或日期异常")
+            value = float(row[1])
+            if not isfinite(value):
+                raise ValueError(f"第 {i} 天的损益必须是有限数")
+            days.append(value)
+    if len(days) != 104:
+        raise ValueError("应有 104 天的记录")
     return days
 
-def audit(days, h, sigma):
-    if not 1 <= h <= len(days):
+def audit(days, h, sigma=10):
+    if not isinstance(h, int) or not 1 <= h <= len(days):
         raise ValueError("检查窗口长度")
+    if not isfinite(sigma) or sigma <= 0 or not all(map(isfinite, days)):
+        raise ValueError("检查标准差和日损益")
     n = len(days) - h + 1
     totals, counts = [], [0]*len(days)
     for i in range(n):
@@ -123,22 +129,35 @@ def audit(days, h, sigma):
             counts[j] += 1
     assert sum(counts) == n*h
     ss = sum(c*c for c in counts)
+    # 用起点相距 k 天的窗口对独立复核。
+    assert ss == n*h + 2*sum((n-k)*(h-k) for k in range(1, min(n, h)))
     return totals, sigma*sqrt(h/n), sigma*sqrt(ss)/n
 
-toy, _, se = audit([2,-1,3,0,-2,4,1], 5, 1)
-assert toy == [2,4,6] and isclose(se**2, 37/9)
-rng = Random(42)
-days = (read_days(sys.argv[1]) if len(sys.argv) > 1
-        else [round(rng.gauss(1, 10), 8) for _ in range(104)])
-_, x, y = audit(days, 1, 10)
-assert isclose(x, y)
-totals, naive, fixed = audit(days, 5, 10)
-assert isclose((fixed/naive)**2, 4.92)
-print(len(totals), round(totals[0], 4), round(totals[-1], 4))
-m = mean(totals)
-for se in [naive, fixed]:
-    print([round(v, 2) for v in (m, se, m-1.96*se, m+1.96*se)])
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("file", nargs="?", help="可选的周报 CSV 路径")
+    parser.add_argument("--window", type=int, default=5)
+    args = parser.parse_args()
+    rng = Random(42)
+    days = (read_days(args.file) if args.file is not None
+            else [round(rng.gauss(1, 10), 8) for _ in range(104)])
+
+    toy, _, se = audit([2, -1, 3, 0, -2, 4, 1], 5, 1)
+    assert toy == [2, 4, 6] and isclose(se**2, 37/9)
+    for h in (1, len(days)):
+        _, a, b = audit(days, h)
+        assert isclose(a, b)
+
+    totals, naive, fixed = audit(days, args.window)
+    m = mean(totals)
+    ratio = (fixed/naive)**2
+    print(f"{len(totals)} 个窗口，首尾为 {totals[0]:.4f}、{totals[-1]:.4f} bp")
+    for label, se in [("假定独立", naive), ("计入重叠", fixed)]:
+        print(label, [round(v, 2) for v in (m, se, m-1.96*se, m+1.96*se)])
+    print(f"方差比 {ratio:.4f}，等效独立窗口数 {len(totals)/ratio:.2f}")
 ```
+
+每行方括号内依次为均值、标准误、95% 区间下限和上限，单位都是 bp。
 
 ## 变式练习
 

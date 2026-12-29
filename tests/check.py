@@ -77,10 +77,29 @@ def check_book(work):
     assert links and set(links)<=names,links
     current={item for ids in sections.values() for item in ids}
     assert len(sections)==14 and len(current)==75
-    budget=[int(n) for n in re.findall(r'\| (\d+) h \|',read('source/hours.md'))]
-    assert budget==[5,8*3,5*3,2,10,6,6,2,2,3] and sum(budget)+5==80
-    assert sum(int(n) for n in re.findall(r'^\| (\d+) \|',read('source/method.md'),re.M))==180
-    print('全书 14 章 44 小时，周报和三个项目 24 小时，白板、面试与复习 7 小时，另留 5 小时')
+    # 各章和项目从分项分钟数计算。再按读者看到的汇总表交叉核对。
+    page=read('index.html')
+    _,guide,_=json.JSONDecoder().raw_decode(page.split('const [parts,guide,files]=',1)[1])[0]
+    hours=guide['durations']
+    assert set(hours)==set(sections)|{'A','B','C','board','interview'}
+    def subtotal(keys):
+        return [sum(hours[k][i] for k in keys) for i in range(2)]
+    def label(pair):
+        return '–'.join(f'{h:g}' for h in pair)
+    summary=read('source/hours.md')
+    budget=[[float(a),float(b)] for a,b in re.findall(
+        r'^\| [^|]+ \| ([\d.]+) \| ([\d.]+) \|$',summary,re.M)]
+    assert len(budget)==10 and all(0<a<=b for a,b in budget)
+    assert budget[1:4]==[hours['0'],subtotal(expected[:8]),subtotal(expected[8:])]
+    assert budget[4:9]==[hours[k] for k in ('A','B','C','board','interview')]
+    total=[sum(col) for col in zip(*budget)]
+    assert total[1]<=80 and [f'{v:g}' for v in total]==re.findall(
+        r'\*\*([\d.]+)\*\*',summary.split('**合计**')[1].splitlines()[0])
+    for path in ('source/hours.md','assets/site.js','assets/template.html','README.md'):
+        assert label(total)+' 小时' in read(path),path
+    for path in ('source/hours.md','assets/site.js','README.md'):
+        assert label(subtotal('ABC'))+' 小时' in read(path),path
+    print('含复习共',label(total),'小时，项目新增',label(subtotal('ABC')),'小时')
     route=read('source/first.md')
     assert re.findall(r'\]\(#ch(R\d+)\)',route)==expected[:8]
     for page in (root/'source').glob('*.md'):
@@ -110,10 +129,21 @@ def check_book(work):
 
 def validate(work):
     check_book(work)
-    file='projects/audit/参考实现.py'
+    file='examples/core04.py'
     assert '4.9200' in run(work,file)
     assert '1.0000' in run(work,file,'--window','1')
     assert '[8.43, 4.96, -1.29, 18.15]' in run(work,'examples/core04.py',str(root/'projects/audit/daily_pnl.csv'))
+    original=read('projects/audit/daily_pnl.csv').splitlines()
+    bad=work/'bad.csv'
+    for lines in (original[:-1],original+[original[-1]],original[:10]+original[9:],
+                  original[:1]+['1,nan']+original[2:]):
+        bad.write_text('\\n'.join(lines),encoding='utf-8')
+        try:
+            run(work,file,str(bad))
+        except subprocess.CalledProcessError as err:
+            assert 'ValueError' in err.stderr
+        else:
+            raise AssertionError('接受了不完整或无效的周报')
     rng=Random(42)
     for row in table(root/'projects/audit/daily_pnl.csv'):
         assert math.isclose(float(row['pnl_bp']),rng.gauss(1,10),abs_tol=6e-9)
@@ -131,7 +161,11 @@ def validate(work):
     assert not (dev/'decision.md').exists()
     assert max(int(r['day']) for r in table(dev/'market.csv'))==319
     assert max(int(r['exit']) for r in table(dev/'daily_ic.csv'))==319
-    for name in ['ledger.csv','positions.csv']:
+    assert (dev/'data_contract.md').is_file()
+    daily=table(work/'results_A/daily_ic.csv')
+    assert [int(r['signal_day']) for r in daily if r['split']=='purged']==list(range(314,320))
+    assert not (work/'results_A/shuffle.csv').exists()
+    for name in ['daily_ic.csv','ledger.csv','positions.csv']:
         assert table(dev/name)==[r for r in table(work/'results_A'/name) if r['split']=='dev']
     first,*_,last=[r for r in table(dev/'ledger.csv') if r['rule']=='sector']
     assert round(float(first['end_nav']),2)==984243.34
@@ -139,6 +173,15 @@ def validate(work):
     led=table(work/'results_A/ledger.csv')
     out=[r for r in led if r['split']=='test' and r['rule']=='sector']
     assert len(out)==63 and round(statistics.mean(float(r['net_bp']) for r in out),2)==-14.55
+    assert len(led)==244 and {r['rule'] for r in led}=={'sector','global'}
+    def series(rule):
+        rows=[r for r in led if r['rule']==rule and r['split']=='test']
+        paired={(int(r['entry']),int(r['exit'])):float(r['net_bp']) for r in rows}
+        assert len(rows)==len(paired)==63
+        assert sorted(paired)==[(d,d+5) for d in range(321,632,5)]
+        return paired
+    sector,market=series('sector'),series('global')
+    assert round(statistics.mean(v-market[d] for d,v in sector.items()),2)==8.24
     for r in led:
         assert math.isclose(float(r['gross_bp'])-float(r['trading_bp'])-float(r['borrow_bp']),
                             float(r['net_bp']),abs_tol=1e-7)
@@ -155,7 +198,18 @@ def validate(work):
     assert int(book['67']['equity'])-int(book['66']['equity'])==-40
     assert int(book['close']['cash'])==int(book['2000']['equity'])-66==-9406
     audit=table(work/'results_B/summary.csv')
-    assert len(audit)==12
+    assert len(audit)==4 and len(table(work/'results_B/ledger.csv'))==8004
+    summary={r['policy']:r for r in audit}
+    assert set(summary)=={'fixed','wide','skew','skew_tight'}
+    assert [int(summary[k]['max_drawdown']) for k in ('skew','skew_tight')]==[10642,9916]
+    assert int(summary['skew_tight']['net'])-int(summary['skew']['net'])==572
+    last,close=book['2000'],book['close']
+    assert int(last['cash'])+int(last['inventory'])*int(close['fill_price'])-int(close['fee'])==-9406
+    other=work/'other'
+    other.mkdir()
+    run(other,'projects/B.py','--seed','2033')
+    drawdowns={r['policy']:int(r['max_drawdown']) for r in table(other/'results_B/summary.csv')}
+    assert [drawdowns[k] for k in ('skew','skew_tight')]==[7473,7942]
     for r in audit:
         assert int(r['gross_markout'])+int(r['old_inventory_pnl'])-int(r['trading_fees'])-int(r['close_cost'])==int(r['net'])
         assert int(r['max_abs_inventory'])<=int(r['limit'])
@@ -166,6 +220,12 @@ def validate(work):
     assert len(pred)==240 and sum(net)/len(pred)==0.125
     assert sum(x for x,r in zip(net,pred) if r['day']!='1011')/len(pred)==0.1375
     metric=table(work/'results_C/metrics.csv')
+    assert len(metric)==11 and len(table(work/'results_C/reliability.csv'))==2
+    assert {r['model'] for r in metric}=={'additive','interaction','tree'}
+    assert sum(int(r['monitored']) for r in pred)==82
+    assert min(int(r['day']) for r in pred if int(r['paused']))==1016
+    assert [(r['asset'],float(r['net_bp'])) for r in pred if r['day']=='1011'
+            and int(r['monitored'])]==[('B',-6),('C',3)]
     for r in metric:
         if r['bp_per_trade']:
             assert math.isclose(float(r['bp_per_trade'])*float(r['coverage']),

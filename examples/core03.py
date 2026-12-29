@@ -15,13 +15,13 @@ def ic(a, b):
         return None
     return correlation(ranks(a), ranks(b))
 
-def evaluate(scores, returns, group):
+def evaluate(asset_ids, scores, returns, group):
     groups = set(group)
     w = [0.0]*len(group)
     xy = xx = 0
     for g in groups:
         ids = [i for i, k in enumerate(group) if k == g]
-        ids.sort(key=lambda i: (scores[i], i))
+        ids.sort(key=lambda i: (scores[i], asset_ids[i]))
         lo, hi = ids[0], ids[-1]
         if scores[lo] == scores[hi]:
             continue
@@ -40,11 +40,12 @@ assert ic([1, 1], [2, 3]) is None
 assert isclose(ic(x, list(realized.values())), 1)  # 故意错配
 assert isclose(ic(x, y), 0.6)
 assert isclose(ic([1,3,2,4,5], [5,1,2,4,3]), -0.2)
-assert evaluate(x, y, market) == (0.6, [1, 0, 0, -1], 2)
-assert evaluate(x, y, sector) == (-1, [.5, -.5, .5, -.5], -2)
-assert evaluate([2, 2, -2, -2], y, sector)[0] is None
+assert evaluate(ids, x, y, market) == (0.6, [1, 0, 0, -1], 2)
+assert evaluate(ids, x, y, sector) == (-1, [.5, -.5, .5, -.5], -2)
+assert evaluate(ids, [2, 2, -2, -2], y, sector)[0] is None
+assert evaluate("BADC", [1, 1, 3, 3], y, market)[1] == [0, -1, 1, 0]
 doubled = [2*r for r in y]
 assert isclose(ic(x, doubled), ic(x, y))
-assert evaluate(x, doubled, market)[::2] == (1.2, 4)
+assert evaluate(ids, x, doubled, market)[::2] == (1.2, 4)
 assert (sum(y[:2])-sum(y[2:]))/2 == 4  # 得分已降序，取两对
-print(evaluate(x, y, sector))
+print(evaluate(ids, x, y, sector))

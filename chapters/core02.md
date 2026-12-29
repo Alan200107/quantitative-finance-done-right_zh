@@ -71,9 +71,11 @@ $$
 
 把未来值改为 −100。正确实现的历史预测不变，错误实现会翻转。再检查未来那天确实读到新值，防止程序忽略这列也能过关。
 
+**首次使用项目 A。** 在仓库根目录运行 `python3 projects/A.py --dev`。单独下载[选股脚本](#A) 则运行 `python3 A.py --dev`。保留 `results_A_dev` 供第 3、7、8 章使用。比较 `market.csv` 的 D4 在第 64、65 日能否算出 20 日涨幅，再用 `daily_ic.csv` 的 `excluded` 检查名单。
+
 ## 实战复盘
 
-> 项目 A 在 `A.py` 所在目录执行 `python3 A.py --dev`，对照 `results_A_dev/market.csv` 与同目录的 `daily_ic.csv`。D4 在第 45 日上市。第 64 日虽有 20 个收盘价，算 20 日涨幅却缺第 44 日价格，故 `n=19`、`excluded=D4`。第 65 日已有 20 个区间，`scores` 给 D4 打分 $106.6323/98.6050-1\approx8.14\%$，此时 `n=20`。
+> D4 在第 45 日上市。第 64 日虽有 20 个收盘价，算 20 日涨幅却缺第 44 日价格，故 `n=19`、`excluded=D4`。第 65 日已有 20 个区间，`scores` 给 D4 打分 $106.6323/98.6050-1\approx8.14\%$，此时 `n=20`。
 
 收盘价最早可用日 `close_available_day` 等于信号日时也可使用。
 
@@ -128,8 +130,12 @@ y = {t: 1 if t <= 80 else -1 for t in final}
 val = [t for t in ready if t >= 100]
 pred = {n: mean(y[t] for t in train[-n:]) for n in (20, 94)}
 loss = {n: mean((p-y[t])**2 for t in val) for n, p in pred.items()}
-assert loss[20] < loss[94]
-print(pred, loss)
+window = min(loss, key=loss.get)
+frozen = mean(y[t] for t in ready[-window:])  # 第 120 日重训
+test = [t for t in final if 120 <= t <= 129]
+assert window == 20 and frozen == -1 and len(test) == 10
+assert mean((frozen-y[t])**2 for t in test) == 0
+print(pred, loss, frozen)
 
 def z(xs):
     return (2-mean(xs))/pstdev(xs)
@@ -139,7 +145,7 @@ assert z(a[:2]) == z(b[:2]) == 1
 assert z(a) < 0 < z(b)  # 故意引入未来值，确认会翻转
 ```
 
-改成 900 后只有决策 4 会变。短窗、长窗验证误差分别为 0.36、2.90 bp²。
+改成 900 后只有决策 4 会变。短窗、长窗验证误差分别为 0.36、2.90 bp²。第 120 日用信号日 95–114 的标签重训，预测为 −1 bp。这里人为设定第 80 日后所有标签相同，所以十天测试误差恰为零。
 
 ## 变式练习
 

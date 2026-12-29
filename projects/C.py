@@ -11,9 +11,8 @@ from statistics import mean
 
 OUT = Path("results_C")
 STATES = list(product((-1, 1), repeat=2))
-MODELS = ("additive", "x1_only", "interaction", "tree")
+MODELS = ("additive", "interaction", "tree")
 COST = 1.0
-THRESHOLD = (5 + COST) / 9
 # 为使标签成熟，两个分界各留出一个调仓点。
 TRAIN = list(range(1, 597, 5))         # 120 期，最后一次在第 602 日开盘离场
 VALID = list(range(606, 802, 5))       # 40 期，最后一次在第 807 日开盘离场
@@ -57,8 +56,7 @@ def fit(data, days, cutoff):
         # 固定按 x1 再按 x2 分裂的树。每个叶子预测历史成功率。
         leaf = mean(r["win"] for r in train if (r["x1"], r["x2"]) == (x, z))
         assert abs(leaf - (b0+b1*x+b2*z+b12*x*z)) < 1e-10
-        values = dict(additive=b0+b1*x+b2*z, x1_only=b0+b1*x,
-                      interaction=b0+b12*x*z, tree=leaf)
+        values = dict(additive=b0+b1*x+b2*z, interaction=b0+b12*x*z, tree=leaf)
         forecasts[x, z] = {k: min(1.0, max(0.0, v)) for k, v in values.items()}
     return forecasts
 
@@ -80,10 +78,10 @@ def replay(rows, model):
     """每期收盘前仅读已到期批次的结果。报警后不自动重启，继续纸面记录。"""
     waiting, alerts, batch, output = [], [], [], []
     paused = False
-    by_day = {t: [] for t in TEST}
+    by_day = {}
     for r in rows:
-        by_day[r["day"]].append(r)
-    for t, day in by_day.items():
+        by_day.setdefault(r["day"], []).append(r)
+    for t, day in sorted(by_day.items()):
         while waiting and waiting[0][0] <= t:
             maturity, ready = waiting.pop(0)
             assert all(r["maturity"] <= t for r in ready)
@@ -97,7 +95,6 @@ def replay(rows, model):
         for i, r in enumerate(ranked):
             selected = int(i < 2)
             output.append({**r, "top_half": selected,
-                           "threshold": int(r[model] > THRESHOLD),
                            "paused": int(paused), "monitored": selected*(not paused)})
             if selected:
                 batch.append(r)
@@ -107,12 +104,27 @@ def replay(rows, model):
     return output, alerts
 
 
+def check_timing():
+    # 复刻第四批的日历。前 18 笔赢 11 笔，只改变第 1012 日才揭晓的一笔。
+    # 预报 84% 时，11/20 会触发暂停，12/20 不会。两条路径在第 1011 日仍须一致。
+    for last_win, expected in [(0, 0), (1, 2)]:
+        trial = []
+        wins_by_day = [2]*5 + [1, 0, 0, 0, last_win, 0, 0]
+        for t, wins in zip(range(961, 1017, 5), wins_by_day):
+            for i, asset in enumerate("ABCD"):  # 同分时 A、B 入选
+                win = int(i < wins)
+                trial.append(dict(day=t, maturity=t+6, asset=asset, forecast=0.84,
+                                  win=win, net_bp=9*win-5-COST))
+        rows, _ = replay(trial, "forecast")
+        assert sum(r["monitored"] for r in rows if r["day"] == 1011) == 2
+        assert sum(r["monitored"] for r in rows if r["day"] == 1016) == expected
+
+
 def policy_stats(rows, policy):
     # 每日四个独立名额，各占固定本金的 1/4，未选名额保留现金，不再分配。
     # random_half 使用均匀无放回选二的精确期望，每个名额入选概率均为 1/2。
-    weights = [dict(all=1, random_half=0.5, top_half=r["top_half"],
-                    threshold=r["threshold"], monitored=r["monitored"], cash=0)[policy]
-               for r in rows]
+    fixed = {"all": 1, "random_half": 0.5, "cash": 0}
+    weights = [fixed[policy] if policy in fixed else r[policy] for r in rows]
     net = sum(w*r["net_bp"] for w, r in zip(weights, rows))
     return dict(coverage=mean(weights), bp_per_trade=net/sum(weights) if sum(weights) else "",
                 bp_per_opportunity=net/len(rows))
@@ -126,6 +138,7 @@ def write_csv(name, records):
 
 
 def main():
+    check_timing()
     data = simulate()
     forecasts = fit(data, TRAIN, VALID[0])
     valid = score(data, VALID, forecasts)
@@ -135,48 +148,31 @@ def main():
     raw = score(data, TEST, forecasts)
     rows, alerts = replay(raw, winner)
 
-    # 翻转尚未到期的标签，检验历史仓位不变。
-    cutoff = TEST[43]
-    modified = [{**r, "win": 1-r["win"], "net_bp": 9*(1-r["win"])-5-COST}
-                if r["maturity"] > cutoff else r for r in raw]
-    alt, _ = replay(modified, winner)
-    assert [r["monitored"] for r in alt if r["day"] <= cutoff] == [
-        r["monitored"] for r in rows if r["day"] <= cutoff]
     for t in TEST:
         assert sum(r["top_half"] for r in rows if r["day"] == t) == 2
-    assert policy_stats(rows, "top_half")["coverage"] == 0.5
-    assert abs(policy_stats(rows, "random_half")["bp_per_opportunity"]
-               - policy_stats(rows, "all")["bp_per_opportunity"]/2) < 1e-10
+    policies = ("all", "random_half", "top_half", "monitored", "cash")
+    stats = {p: policy_stats(rows, p) for p in policies}
+    net = {p: s["bp_per_opportunity"] for p, s in stats.items()}
+    assert stats["top_half"]["coverage"] == stats["random_half"]["coverage"] == 0.5
+    assert abs(net["random_half"] - net["all"]/2) < 1e-10
 
-    mid = TEST[len(TEST)//2]
-    groups = {"validation": valid, "test": rows,
-              "first_half": [r for r in rows if r["day"] < mid],
-              "second_half": [r for r in rows if r["day"] >= mid]}
-    metrics, calibration = [], []
-    for phase, sample in groups.items():
-        for model in MODELS:
-            metrics.append(dict(phase=phase, model=model, policy="forecast",
-                                brier=brier(sample, model), coverage="",
-                                bp_per_trade="", bp_per_opportunity=""))
-        if phase == "validation":
-            continue
-        for policy in ("all", "random_half", "top_half", "threshold", "monitored", "cash"):
-            metrics.append(dict(phase=phase, model=winner, policy=policy, brier="",
-                                **policy_stats(sample, policy)))
-        for chosen in (1, 0):
-            group = [r for r in sample if r["top_half"] == chosen]
-            calibration.append(dict(phase=phase, top_half=chosen, n=len(group),
-                                    forecast=mean(r[winner] for r in group),
-                                    observed=mean(r["win"] for r in group),
-                                    avg_net_bp=mean(r["net_bp"] for r in group)))
+    metrics = [dict(phase=phase, model=m, policy="forecast", brier=brier(sample, m),
+                    coverage="", bp_per_trade="", bp_per_opportunity="")
+               for phase, sample in [("validation", valid), ("test", rows)] for m in MODELS]
+    for p in policies:
+        metrics.append(dict(phase="test", model=winner, policy=p, brier="", **stats[p]))
+    calibration = []
+    for chosen in (1, 0):
+        group = [r for r in rows if r["top_half"] == chosen]
+        calibration.append(dict(phase="test", top_half=chosen, n=len(group),
+                                forecast=mean(r[winner] for r in group),
+                                observed=mean(r["win"] for r in group),
+                                avg_net_bp=mean(r["net_bp"] for r in group)))
 
     OUT.mkdir(exist_ok=True)
     write_csv("predictions.csv", rows)
     write_csv("metrics.csv", metrics)
     write_csv("reliability.csv", calibration)
-
-    def net(phase, policy):
-        return policy_stats(groups[phase], policy)["bp_per_opportunity"]
 
     status = "未触发，仍须复核未到期批次。"
     if alerts:
@@ -185,44 +181,34 @@ def main():
                   f"平均高估 {gap:.1%}，每笔净损益 {pnl:.2f} bp。")
     memo = f"""# 项目 C · 是否采用交互模型
 
-**建议**　只把本次实验当成模型评估和风险回退演练。保留简单基准，不凭这份模拟结果上线。
+**建议**　保留简单基准，不凭这份模拟结果上线。
 
 ## 试验如何隔离
 
-每五个交易日打分一次，每期四个机会。信号日 t 收盘可见两列特征，次日开盘入场，第 t+6 日开盘离场。
-每笔赢 4 bp 或亏 5 bp，往返费用 1 bp，按固定本金计算，空仓名额损益为零。
-训练用第 1 至 596 日的 120 个信号日，验证用第 606 至 801 日的 40 个信号日。
-按验证期 Brier 分数最低选择 {winner}，保留原训练权重。第 811 至 1106 日共 60 个测试信号日，最后一个标签在第 1112 日成熟。
-
-加性模型 additive 与只用第一列的 x1_only 比较第二列主效应。
-interaction 只看两列是否同号，tree 固定两层切分，允许四种状态各有成功率。
-在这个均衡的二元设计下，四叶树与包含两列主效应及乘积的线性模型等价。
-测试期 Brier 分数，additive 为 {brier(rows, "additive"):.4f}，冻结模型为 {brier(rows, winner):.4f}。分数越低越好。
+每五个交易日打分一次，每期四个机会。信号日 t 收盘决策，次日开盘入场，第 t+6 日开盘离场。
+训练、验证和测试各用 120、40、60 个信号日，分界处留出标签成熟的时间。
+按验证期 Brier 分数最低选择 {winner}，冻结训练权重。测试期 additive 得 {brier(rows, "additive"):.4f}，{winner} 得 {brier(rows, winner):.4f}，分数越低越好。
 
 ## 决策与反例
 
-同样覆盖 50%，前两名规则每次机会 {net("test","top_half"):.3f} bp，
-均匀随机抽两个的期望为 {net("test","random_half"):.3f} bp。另列概率超过 2/3 才交易的规则，允许名额空缺。
-前后半段按生成时预设的环境变化分组，固定前两名规则分别为 {net("first_half","top_half"):.3f} 与 {net("second_half","top_half"):.3f} bp。
-该分段仅用于事后诊断，模型和报警规则都不读取变化日期。
+每笔赢 4 bp 或亏 5 bp，往返费用 {COST:g} bp，空仓记零。按全部 240 个机会计算均值。
+同样覆盖 50%，每日前两名每次机会 {net["top_half"]:.4f} bp，随机抽两个的期望为 {net["random_half"]:.5f} bp。
 
 每 10 个信号日预先组成一个不重叠的监控批次，累计 20 个纸面入选机会。
 等最后一笔标签到期，若平均预测比实际高至少 25 个百分点，且每笔平均净损益为负，就从本次决策开始回退空仓。
-{status} 回退规则在整个测试期每次机会 {net("test","monitored"):.3f} bp。
-暂停后仍保留纸面预测供核查，最后尚未成熟的批次不参与过去的决定。
+{status}
+回退后全期每次机会 {net["monitored"]:.3f} bp，覆盖率降至 {stats["monitored"]["coverage"]:.1%}。暂停后仍保留纸面预测。
 
 ## 读表
 
-predictions.csv 列出逐笔纸面损益、各模型预报和选择标志。
-metrics.csv 按阶段列出预测损失和策略结果，单笔收益在无成交时留空。
-reliability.csv 对比入选与未入选组的预报、实际频率和样本数。
+predictions.csv 的 top_half 标记纸面入选，monitored 标记实际执行。
+metrics.csv 列出验证与测试损失、测试期策略结果。reliability.csv 按纸面入选与否汇总测试期预报和实际频率。
 
-两列特征为模拟状态，同号与异号的获胜概率从 80% 和 40% 变成 43% 和 37%。
-跳过的机会也有完整纸面标签。真实成交反事实、费用变化、容量、资产间依赖和报警误报率均未验证。
-实际评审还要在独立时期测量配对损失差与成本后不确定性，并预先约定恢复条件。
+模拟器在测试中途将同号与异号的胜率从 80% 和 40% 调到 43% 和 37%。监控器不知道变化日期。
+跳过的机会也有纸面标签。真实成交、容量和误报率仍需验证，实盘前还须约定恢复条件。
 """
     (OUT/"decision.md").write_text(memo, encoding="utf-8")
-    print(memo)
+    print("已导出预测与指标。请先复核 results_C/predictions.csv，再打开 decision.md。")
 
 
 if __name__ == "__main__":

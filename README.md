@@ -2,29 +2,44 @@
 
 **[手机与桌面在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[从数学基础开始](https://alan200107.github.io/quantitative-finance-done-right_zh/#ch0)　·　[按岗位查找重点](https://alan200107.github.io/quantitative-finance-done-right_zh/#roles)　·　[全书用时](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours)
 
-全书预计 **75 小时**，另留 5 小时给难题和调试。包含[第 0 章数学基础](chapters/00.md)、8 章量化研究、5 章岗位专题，以及全部练习、周报和三个模拟项目。
+预计 **50–76 小时** 学完。包含[第 0 章数学基础](chapters/00.md)、8 章量化研究、5 章岗位专题，以及全部练习、周报和三个模拟项目。
 
 手机浏览器可以将首页添加到主屏幕。也可以[下载单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)，保存后用现代浏览器离线打开。正文、公式、交互实验、数据与参考代码都在文件里。
 
 ## 学完全书需要多久
 
-| 内容 | 预计用时 | 学到什么程度 |
+按能用 Python 读写表格、学过概率和线性代数、首次接触量化估算。一般进度约 50 小时，需要重读推导和返工时约 76 小时。估计来自[逐章任务分解](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours)，尚无读者计时数据。
+
+| 内容 | 小时 | 怎样算完成 |
 |---|---:|---|
-| 数学基础 | 5 h | 10 个例子和 10 道经典题 |
-| 8 章研究主线 | 24 h | 手算、建模、实现与回测 |
-| 5 章岗位专题 | 15 h | 包含 ML、交易做市与期权复制 |
-| 周报与三个项目 | 24 h | 周报 2 h，选股 10 h，做市 6 h，模型可靠性 6 h |
-| 白板题、面试、复习 | 7 h | 概率题 2 h，项目汇报 2 h，错题和仓库复现 3 h |
+| 环境与 14 章 | 32–48 | 含全部例题、推导、39 道诊断、36 道章节练习、13 个实验、13 份代码、章末口述与第 4 章周报 |
+| A 选股 | 6.5–10 | 配对 63 个持有期，用两种基准复核同一结论 |
+| B 做市 | 3–4.5 | 独立算清仓现金，区分限额和报价的影响 |
+| C 模型可靠性 | 2.5–4 | 复算提前暂停漏掉的两笔交易 |
+| 白板、面试、复习与复现 | 6–9.5 | 三道白板题、三轮项目追问、简历、订正和干净目录重跑 |
 
-按已会基本 Python 估算。13 章实战内容平均每章 3 小时，已计入所有推导、39 道诊断题、13 个交互实验、13 份代码、26 道变式和 13 组面试追问。可在[阅读器](https://alan200107.github.io/quantitative-finance-done-right_zh/#method)查看练法。
+项目共新增 **12–18.5 小时**。沿用章内的开发期账本、做市成交和模型监控记录，连准备工作约 14.75–23 小时。详见[项目用时明细](https://alan200107.github.io/quantitative-finance-done-right_zh/#method)。读懂模拟程序后，自己实现关键计算并核对数字。若需补学 Python 或从零开发三个模拟器，另计时间。
 
-网页版、Markdown 和独立示例里的相同内容只学一次。项目用现成的模拟程序，读懂代码、运行、独立核算关键数字并写出判断。若要另写一套完整回测框架，请另计开发时间。
+### 这一版省掉了哪些工作
+
+用同一口径回算，[上一版](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/c54d3d83bd5271b52ce23e64c62621de88c5059e)逐项完成约需 **53–81 小时**。下表估算少做一次手算、编程、排错或整理能节省的时间。已经自行合并过旧版练习的读者，节省的时间会更少。
+
+| 原任务 | 现在做什么 | 估计节省（分钟） |
+|---|---|---:|
+| 周报与第 4 章分别手算、写程序 | 共用一份七天小表和同一个程序，写三句评审意见 | 30–60 |
+| 多章重新制表并单独交报告 | 保留计算结果，用同一份记录练口述和项目面试 | 45–75 |
+| A 三套账本、三种分块长度、重复四股手算 | 两套账本、预先固定四期分块。费用翻倍和打乱得分由程序检查 | 60–90 |
+| B 三个场景各跑四种策略 | 同一批事件配对比较四种策略，用另一随机种子的反例检查结论 | 30–45 |
+| C 核对 34 行指标和 6 行校准 | 保留 11 行指标和 2 行校准，集中查验标签何时可用 | 15–30 |
+| **合计** | | **180–300** |
+
+网页、Markdown 与独立 Python 文件中重复的教学内容只学一遍。所有章节和三个项目都计入总量。
 
 ## 先试一份工作
 
 > 同事用 104 个交易日算出 100 笔滚动五日损益，认为平均收益的区间下限高于零，打算申请模拟跟踪。请在 45 分钟内复核这份周报。
 
-领取[任务单](projects/audit/任务单.md)和[模拟数据](projects/audit/daily_pnl.csv)，独立写下判断。再对照[第 4 章](chapters/core04.md)和[参考实现](projects/audit/参考实现.py)，查清哪一天的损益被算了几次。
+领取[任务单](projects/audit/任务单.md)和[模拟数据](projects/audit/daily_pnl.csv)，独立写下判断。再对照[第 4 章](chapters/core04.md)和[参考实现](examples/core04.py)，查清哪一天的损益被算了几次。
 
 ## 研究主线
 
@@ -65,15 +80,15 @@
 | [B · 做市回放](projects/B.py) | 在相同外部事件下比较四种报价方案。检查逆向选择、库存峰值、最终平仓和逐笔现金守恒。[默认结果](source/resultB.md) |
 | [C · 模型可靠性](projects/C.py) | 在独立的模拟面板上做时序切分、特征消融、同覆盖率比较，并在标签成熟后触发回退。[默认结果](source/resultC.md) |
 
-项目与章节示例使用 Python 3.10 及以上版本的标准库。以下命令从仓库根目录执行。项目写入当前目录下的 `results_A`、`results_B`、`results_C`，再次运行会更新同名输出。可从各自的 `decision.md` 开始检查。
+项目与章节示例使用 Python 3.10 及以上版本的标准库。以下命令从仓库根目录执行。项目写入当前目录下的 `results_A`、`results_B`、`results_C`，再次运行会更新同名输出。先自己算一次，再用各自的 `decision.md` 对照。
 
 ```sh
 python3 examples/core01.py
-python3 projects/audit/参考实现.py
+python3 examples/core04.py projects/audit/daily_pnl.csv
 python3 projects/A.py --dev  # 仅生成开发期数据，写入 results_A_dev/
 python3 projects/A.py        # 锁定方案后查看测试期结果
-python3 projects/B.py
-python3 projects/C.py
+python3 projects/C.py        # 在 M1 首次生成，供 M2 与 C 复用
+python3 projects/B.py        # 在 T2 首次生成，供 B 复用
 ```
 
 所有任务和数据均为教学模拟，结果用于演练工作流程，不能据此推断真实市场表现。笔记、进度与复习时间仅在当前浏览器本地保存。浏览器可能限制本地文件的存储，重要记录请及时导出。个人报告不应加入公开仓库。

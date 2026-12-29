@@ -66,7 +66,7 @@ function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch
 function theme(){document.documentElement.classList.toggle('dark',!!state.dark)}
 theme();
 $('#theme').onclick=()=>{state.dark=!state.dark;theme();save()};
-const hours=c=>c===foundation?5:3;
+const hours=id=>guide.durations[id].join('–');
 const count=c=>rows(c).filter(r=>state.done[r.id]).length;
 const nDone=()=>lessons.filter(r=>state.done[r.id]).length;
 const byId=id=>lessons.find(s=>s.id===id);
@@ -77,7 +77,7 @@ function download(f,b64,t){return `<a class="download" download="${f}" href="dat
 const sublinks=c=>c===foundation?'<div class="jump"><a href="#ch0">数学基础</a><a href="#drill0">10 道经典题</a></div>':`<div class="jump">${href('#quiz'+c.n,'章前诊断')}${href('#lab'+c.n,'数值实验')}${href('#code'+c.n,'代码实现')}${href('#work'+c.n,'工作交付')}${href('#drill'+c.n,'变式练习')}${href('#mock'+c.n,'模拟面试')}</div>`;
 function listItem(c){
  const k=count(c);
- return `<a class="item" href="#ch${c.n}"><span class="ord">${c.num}</span><span><strong>${c.title}</strong><small>${c.concept}　·　约 ${hours(c)} h</small></span><em>${role[c.role]}</em><span class="stat">${k===rows(c).length?'✓':k?k+'/'+rows(c).length:'→'}</span></a>`
+ return `<a class="item" href="#ch${c.n}"><span class="ord">${c.num}</span><span><strong>${c.title}</strong><small>${c.concept}　·　约 ${hours(c.n)} h</small></span><em>${role[c.role]}</em><span class="stat">${k===rows(c).length?'✓':k?k+'/'+rows(c).length:'→'}</span></a>`
 }
 function rail(){
  const done=nDone();
@@ -85,7 +85,7 @@ function rail(){
 }
 function home(){
  const last=chapterBy(state.last), has=!!state.started;
- const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？从一笔成交出发，做完选股、做市和模型评估三个项目。全书预计 75 小时。')}<div class="actions">${href(has?state.started:'#ch0',has?'继续学习'+(last?' · '+last.num:'')+'　→':'从第 0 章开始　→','solid')+href('#routes','全书用时与路线','outline')}</div></div>
+ const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？从一笔成交出发，做完选股、做市和模型评估三个项目。含练习与复习约 50–76 小时。')}<div class="actions">${href(has?state.started:'#ch0',has?'继续学习'+(last?' · '+last.num:'')+'　→':'从第 0 章开始　→','solid')+href('#routes','全书用时与路线','outline')}</div></div>
  <a class="teaser" href="#sample"><div class="flex"><small>实战试做　/　45 分钟</small><span>↗</span></div><div class="tiles" aria-hidden="true">${Array.from({length:21},(_,i)=>{let row=Math.floor(i/7),col=i%7;return '<i class="'+(col===3?'mid':col>=row&&col<row+5?'yes':'')+'"></i>'}).join('')}</div><b>100 个五日窗口，<br>真有 100 份独立证据吗？</b><small>第 4 章　·　复核一份回测周报</small></a></div>`;
  const opts={all:'全部',intro:'数学基础',R:'研究主线',M:'量化 ML',T:'交易与做市',D:'定价'};
  return `<div class="shell">${rail()}<div class="body">${hero}<div class="flex heading" id="index"><h2>章节目录</h2><span id="tally">8 章主线 · 5 章专题 · 数学基础</span></div>
@@ -115,7 +115,7 @@ function feedback(c) {
  });
 }
 function note(c){
- return `<label for="note">写下你的交付意见</label><textarea id="note" rows="5" placeholder="我的建议、关键数字、哪条假设改变会让我改主意……">${escapeHTML(state.notes[c.n]||'')}</textarea><div class="flex"><small>草稿保存在当前浏览器</small><button class="minor" data-export="${c.n}">导出本章报告 ↓</button></div>`
+ return `<label for="note">用本章结果写下判断</label><textarea id="note" rows="5" placeholder="我的建议、关键数字、哪条假设改变会让我改主意……">${escapeHTML(state.notes[c.n]||'')}</textarea><div class="flex"><small>草稿保存在当前浏览器</small><button class="minor" data-export="${c.n}">导出本章记录 ↓</button></div>`
 }
 function pager(c){
  const track=chapters.filter(t=>t.role===c.role), i=track.indexOf(c);
@@ -128,9 +128,9 @@ function drill(p,i,id=''){
 }
 function reader(c){
  const n=c.n,base=byId(c.base);
- const projectLink=({R3:href('#A','在项目 A 检验选股信号 →'),R4:href('#sample','复核模拟周报 →'),R5:href('#audit','查验冻结配置 →'),R8:href('#audit','用一笔调仓核账 →')})[n]||'';
+ const projectLink=({R3:href('#A','在项目 A 检验选股信号 →'),R4:href('#sample','复核模拟周报 →'),R5:href('#audit','查验冻结配置 →'),R8:href('#audit','评审项目 A 的配对结果 →')})[n]||'';
  return `<div class="shell"><div class="navwrap"><button id="chapMenu" aria-expanded="false">本章目录 ＋</button>${chapterNav(c)}</div>
- <article class="body paper" id="ch${n}">${head('第 '+c.num+' 章　/　'+role[c.role]+'　/　约 '+hours(c)+' 小时',c.title,c.concept)}
+ <article class="body paper" id="ch${n}">${head('第 '+c.num+' 章　/　'+role[c.role]+'　/　约 '+hours(c.n)+' 小时',c.title,c.concept)}
  ${n==='0'?`<div class="text">${c.opening}</div><div class="jump">${c.units.map(u=>href('#s'+u.rows[0].id,u.title)).join('')}${href('#drill0','经典课后题 ↓')}</div>`:`<p class="aside">回看　${href('#s'+base.id,base.id+' '+base.title)}</p>
  <div class="opening">${c.q}</div><details><summary>解题思路</summary>${c.why}</details>
  ${quiz(c)}`}
@@ -173,14 +173,14 @@ function guidePage(id,title){
  return `<section class="area" id="${id}"><h2>${title}</h2><div class="text">${guide[id]}</div></section>`
 }
 function routePage(){
- return layout('全书用时与学习路线',`<div class="jump">${href('#hours','全书用时')+href('#first','阅读顺序')+href('#method','每章练法')+href('#roles','岗位重点')}</div>
- <div class="route-content">${guidePage('hours','全书用时估算')+guidePage('first','从第一笔成交到三个项目')+guidePage('method','每章怎样练')+guidePage('roles','按目标岗位调整顺序')}</div>`)
+ return layout('全书用时与学习路线',`<div class="jump">${href('#hours','全书用时')+href('#first','阅读顺序')+href('#method','项目用时与练法')+href('#roles','岗位重点')}</div>
+ <div class="route-content">${guidePage('hours','全书用时估算')+guidePage('first','从第一笔成交到三个项目')+guidePage('method','三个项目的用时与练法')+guidePage('roles','按目标岗位调整顺序')}</div>`)
 }
 function projectPage(){
- return layout('实战项目',`<p class="deck">周报及三个项目合计约 24 小时。先写下判断与验收条件，再运行模拟程序，独立复算关键数字。</p>
+ return layout('实战项目',`<p class="deck">周报已计入第 4 章。沿用章内记录，三个项目还需约 12–18.5 小时。${href("#method","查看项目用时明细 →")}</p>
  <div class="jump">${href('#sample','45 分钟试做')+href('#A','A · 选股')+href('#B','B · 做市')+href('#C','C · 模型可靠性')+href('#audit','评审清单')}</div>
- ${guidePage('sample','复核周报 · 试做与核对约 2 小时')}<details id="solution"><summary>核对评审意见与下载参考程序</summary><div class="text">${guide.solution}</div></details>${href('#s4.4','回第 4 章核对推导 →')}
- ${['A','B','C'].map((k,i)=>`<section class="area" id="${k}"><h2>${k}　${['复核一条选股信号','回放做市商的订单流','检验模型的可靠性'][i]}<small>约 ${[10,6,6][i]} h</small></h2><div class="text">${i===0?guide.project:guide[k]}</div>
+ ${guidePage('sample','复核周报 · 第 4 章练习')}<details id="solution"><summary>核对评审意见与下载参考程序</summary><div class="text">${guide.solution}</div></details>${href('#s4.4','回第 4 章核对推导 →')}
+ ${['A','B','C'].map((k,i)=>`<section class="area" id="${k}"><h2>${k}　${['复核一条选股信号','回放做市商的订单流','检验模型的可靠性'][i]}<small>约 ${hours(k)} h</small></h2><div class="text">${i===0?guide.project:guide[k]}</div>
  ${download(k+'.py',files[k+'.py'],'下载项目 '+k+' · Python')}<details><summary>查看交付示范与模拟结果</summary><div class="text">${guide['result'+k]||''}</div></details>
  <div class="jump">${k==='A'?href('#audit','评审清单'):''}${href(['#chM1','#chD1','#chT1'][i],['接着读 M1 · 模型比较 →','接着读 D1 · 期权复制 →','接着读 T1 · 订单簿 →'][i])}</div></section>`).join('')}
  ${guidePage('audit','项目 A · 交付前自己审一遍')}`)
@@ -188,8 +188,8 @@ function projectPage(){
 function practice(){
  return layout('练习与模拟面试',`<div class="jump">${href('#sample','45 分钟试做')+href('#board','概率白板题')+href('#interview','项目深挖')+href('#review','查看错题')}</div>
  ${chapters.map(c=>`<div class="exercise"><strong>${c.num}　${c.title}</strong><small>${c===foundation?'从回本涨幅到最小方差组合，复习五组基础概念。':c.ask}</small>${sublinks(c)}</div>`).join('')}
- <section class="area" id="board"><h2>概率白板题<small>约 2 h</small></h2>${guide.board.map((p,i)=>drill(p,i,'board'+(i+4))).join('')}</section>
- ${guidePage('interview','项目汇报与追问 · 约 2 小时')}`,'准备笔试时练基础题、诊断和白板题。准备技术面时，从一段能运行的代码讲到一个能被反驳的结论。')
+ <section class="area" id="board"><h2>概率白板题<small>约 ${hours("board")} h</small></h2>${guide.board.map((p,i)=>drill(p,i,'board'+(i+4))).join('')}</section>
+ ${guidePage('interview','项目汇报与追问 · 约 '+hours('interview')+' 小时')}`,'准备笔试时练基础题、诊断和白板题。准备技术面时，从一段能运行的代码讲到一个能被反驳的结论。')
 }
 function review(){
  const entries=Object.entries(state.due).sort((a,b)=>a[1]-b[1]);
