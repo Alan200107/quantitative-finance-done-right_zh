@@ -110,7 +110,8 @@ def validate(work, packs, project):
     unpack(packs["reference"], reference, True)
     for name in TASKS:
         run(student, f"practice/check_{name}.py", missing=True)
-    print("八个空白入口均提示未实现")
+    run(student, "practice/check_panel.py", "--versions", missing=True)
+    print("八个空白入口及面板选做均提示未实现")
     for name in TASKS:
         fill(student/f"practice/{name}.py", reference/f"practice/answers/{name}.py")
     assert project == (ROOT/"projects/A.py").read_bytes()
@@ -131,6 +132,10 @@ def validate(work, packs, project):
         assert all(token in output for token in EXPECTED[name]), output
         assert output == run(reference, path, "--reference", *args), name
         print("通过", name, *args)
+    variant = run(student, "practice/check_panel.py", "--versions")
+    assert variant == run(reference, "practice/check_panel.py", "--reference", "--versions")
+    assert "20 个决策键" in variant
+    print(variant.strip())
     report = run(student, "practice/factors.py")
     assert "120 个月" in report and report == run(reference, "practice/answers/factors.py")
     monthly_data(student)

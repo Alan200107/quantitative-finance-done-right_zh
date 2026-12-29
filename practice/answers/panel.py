@@ -18,6 +18,21 @@ def asof_reports(grid, reports):
     return joined[KEY + ["known_at", "value"]]
 
 
+def version_events(reports):
+    """单季单指标。先把乱序快照压成逐次升级的事件，再交给 asof_reports。"""
+    if reports[["asset", "version", "value"]].isna().any().any():
+        raise ValueError("证券、版本或快照值缺失")
+    if reports.duplicated(["asset", "version"]).any():
+        raise ValueError("每股版本号必须唯一")
+    valid = reports.dropna(subset=["released", "received"])
+    known = valid[["released", "received"]].max(axis=1)
+    # 同刻把最高版本排在前面，其余同刻记录和迟到旧版都会低于运行最大值。
+    events = valid.assign(known_at=known).sort_values(
+        ["known_at", "version"], ascending=[True, False])
+    high = events.groupby("asset")["version"].cummax()
+    return events.loc[events["version"] == high, reports.columns]
+
+
 def features(grid, bars, lookback=3):
     # 补交易日键，留下空价格。两个输入各自有重复键时立即报错。
     panel = grid[KEY].merge(bars, how="left", on=KEY, validate="one_to_one")

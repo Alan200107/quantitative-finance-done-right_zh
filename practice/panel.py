@@ -57,6 +57,21 @@ def asof_reports(grid, reports):
     raise NotImplementedError("先实现 asof_reports，检查同刻和先入库的两种边界")
 
 
+def version_events(reports):
+    """选做。单季单指标，只留下各股最高可见版本发生变化的原始行。
+
+    另有整数 version 列。同一可用时刻只留最高版本。结合已写好的
+    asof_reports 验收，运行 python practice/check_panel.py --versions。
+    """
+    if reports[["asset", "version", "value"]].isna().any().any():
+        raise ValueError("证券、版本或快照值缺失")
+    if reports.duplicated(["asset", "version"]).any():
+        raise ValueError("每股版本号必须唯一")
+    valid = reports.dropna(subset=["released", "received"])
+    # 先算可用时间。如何排序后用分组 cummax 识别真正的升级？
+    raise NotImplementedError("选做 · 实现 version_events，不能让迟到旧版覆盖新版")
+
+
 def features(grid, bars, lookback=3):
     """用分组 shift 和 rolling 返回 day, asset, mom, prior3, y5, ready_day。
 

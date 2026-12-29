@@ -33,6 +33,13 @@ async function regression() {
       assert.equal(await p.locator('#quick textarea').inputValue(),'先记截止 5 的预测 <B2>');
       await p.locator('#quick .solution summary').click();
       assert.equal(await p.locator('#quick .reference[open]').count(),0);
+      await p.locator('#quick a[href="#versions"]').click();
+      await p.waitForURL('**#versions');
+      await p.locator('#panel3 #versions').waitFor();
+      assert.match(await p.locator('#panel3').innerText(),/check_panel\.py --versions/);
+      await p.reload();
+      await p.waitForTimeout(120);await capture('versions');
+      assert.equal(await p.locator('#panel details[open]').count(),0);
       await p.locator('nav a[href="#home"]').click();
       await p.locator('.hero a[href="#lunch"]').click();
       await p.waitForURL('**#lunch');

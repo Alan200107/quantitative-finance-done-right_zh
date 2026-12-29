@@ -17,7 +17,7 @@ const standalone=Object.fromEntries(guide.board.map((x,i)=>['board'+(i+4),x.titl
 standalone.audit='项目 A 评审清单';
 standalone.quick='四笔机会 · 独立小交付';
 for(let i=1;i<=10;i++)owners.set('math'+i,foundation);
-const workshops=Object.values(guide.steps), sessions=new Map([['data',guide.steps.factors]]);
+const workshops=Object.values(guide.steps), sessions=new Map([['data',guide.steps.factors],['versions',guide.steps.panel]]);
 const tasks=workshops.flatMap(w=>w.units);
 for(const w of workshops){
  sessions.set(w.slug,w);

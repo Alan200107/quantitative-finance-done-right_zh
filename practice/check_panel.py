@@ -52,6 +52,67 @@ def check_reports(work):
     print("通过　严格时间、入库延迟、提前入库与同股版本")
 
 
+def check_versions(work):
+    """把 quick 的整数时刻映射为 UTC 时间。对照逐点枚举，完全独立于两种连接。"""
+    from quick import ROWS, OPPORTUNITIES
+
+    def clock(t):
+        return pd.Timestamp("2025-04-01 16:00Z") + pd.Timedelta(days=t)
+
+    grid = pd.DataFrame([(t, asset, clock(t)) for t in range(3, 8)
+                         for asset, _ in OPPORTUNITIES], columns=KEY + ["cutoff"])
+    reports = pd.DataFrame(ROWS, columns=["asset", "version", "released", "received", "value"])
+    for col in ("released", "received"):
+        reports[col] = reports[col].map(clock)
+
+    fields = ['known_at', 'value']
+
+    def query(table):
+        events = work.version_events(table.copy())
+        require(not events.duplicated(["asset", "version"]).any(), "升级事件不能重复")
+        times = events[["released", "received"]].max(axis=1)
+        require(not events.assign(t=times).duplicated(["asset", "t"]).any(), "同股同刻只留最高版本")
+        return check_keys(grid, work.asof_reports(grid.copy(), events), fields)[fields]
+
+    plain = check_keys(grid, work.asof_reports(grid.copy(), reports.drop(columns="version")),
+                       fields)[fields]
+    revised = query(reports)
+    for t, asset, _ in grid.itertuples(index=False, name=None):
+        candidates = [(v, max(r, s), x) for a, v, r, s, x in ROWS if a == asset and r < t and s < t]
+        if candidates:
+            _, time, value = max(candidates)
+            probe(revised, t, asset, known_at=clock(time), value=value)
+        else:
+            probe(revised, t, asset, known_at=None, value=None)
+    probe(plain, 5, "C1", value=90, known_at=clock(4))
+    for asset in ["B2", "D4", "A0"]:
+        pd.testing.assert_frame_equal(plain.xs(asset, level="asset"), revised.xs(asset, level="asset"))
+    print("截止 5 · C1 最近到达 90（时刻 4），最高可见版本 55（时刻 3）")
+
+    late = reports.copy()
+    late.loc[(late.asset == "C1") & (late.version == 1), "value"] = 999
+    pd.testing.assert_frame_equal(query(late.iloc[::-1]), revised)
+    # 同刻两个新版，另有两个更高的版本各缺一个时间。其他股票逐格不变。
+    extra = pd.DataFrame([("C1", 3, clock(4), clock(5), 35), ("C1", 4, clock(5), clock(3), 25),
+                          ("C1", 5, pd.NaT, clock(4), 95), ("C1", 6, clock(3), pd.NaT, 96)],
+                         columns=reports.columns)
+    changed = pd.concat([reports, extra], ignore_index=True)
+    expected = revised.copy()
+    for t in [6, 7]:
+        expected.at[(t, "C1"), "value"] = 25
+        expected.at[(t, "C1"), "known_at"] = clock(5)
+    for table in (changed, changed.iloc[::-1]):
+        pd.testing.assert_frame_equal(query(table), expected)
+    for bad in (pd.concat([reports, reports.iloc[:1]]), reports.assign(version=np.nan),
+                reports.assign(asset=None), reports.assign(value=np.nan)):
+        try:
+            work.version_events(bad)
+        except ValueError:
+            continue
+        raise AssertionError("重复版本或缺少证券、版本、数值应报错")
+    print("通过　20 个决策键、严格双截止、迟到旧版、同刻并列、缺失与跨股隔离")
+
+
 def check_features(work):
     grid, bars, _ = starter.sample()
     cols = ["mom", "prior3", "y5", "ready_day"]
@@ -139,7 +200,9 @@ def check_market(work, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", action="store_true", help="单独运行参考实现，默认只检查学生文件")
-    parser.add_argument("--market", type=Path, help="可选，项目 A 的开发期 market.csv")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--versions", action="store_true", help="只验收 quick 与面板的乱序版本变式")
+    modes.add_argument("--market", type=Path, help="可选，项目 A 的开发期 market.csv")
     args = parser.parse_args()
     work = starter
     if args.reference:
@@ -150,6 +213,9 @@ def main():
         work = module_from_spec(spec)
         spec.loader.exec_module(work)
     try:
+        if args.versions:
+            check_versions(work)
+            return
         check_reports(work)
         check_features(work)
         check_isolation(work)
