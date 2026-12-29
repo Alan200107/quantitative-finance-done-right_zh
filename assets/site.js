@@ -68,17 +68,32 @@ function migrate(old){
  fresh.started=moved.get(old.started)||old.started;
  return fresh;
 }
-let state=empty(), offline=false, timer;
+let state=empty(), offline='', timer, savedRaw=null;
 try{
- const current=localStorage.getItem(storageKey);
- const recent=!current&&localStorage.getItem('quantzh.reader.2');
- const previous=!current&&!recent&&localStorage.getItem('quantzh.reader.1');
- if(current||recent)Object.assign(state,JSON.parse(current||recent));
- else if(previous)state=migrate(JSON.parse(previous));
- if(recent||previous)localStorage.setItem(storageKey,JSON.stringify(state));
-}catch{offline=true}
+ savedRaw=localStorage.getItem(storageKey);
+ const recent=savedRaw??localStorage.getItem('quantzh.reader.2');
+ const raw=recent??localStorage.getItem('quantzh.reader.1');
+ if(raw!==null){
+   const data=JSON.parse(raw);
+   const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+   if(!record(data)||['notes','done','pins','answers','due'].some(k=>k in data&&!record(data[k])))throw Error();
+   state=recent===null?migrate(data):Object.assign(empty(),data);
+   if(savedRaw===null)save();
+ }
+}catch{offline='无法读取原记录，已停止写入以免覆盖。'}
 function message(s){$('#flash').textContent=s;$('#flash').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#flash').classList.remove('show'),2500)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{offline=true;message('本次记录仅在当前页面有效，请导出笔记。')}}
+function save(){
+ if(!offline)try{
+   if(localStorage.getItem(storageKey)!==savedRaw){
+     offline='其他页面已更改记录，本页暂停保存。请先导出本页，再刷新。';
+   }else{
+     const raw=JSON.stringify(state);
+     localStorage.setItem(storageKey,raw);
+     savedRaw=raw;
+   }
+ }catch{offline='浏览器无法保存记录，请在关闭页面前导出。'}
+ if(offline)message(offline+' 请到「我的复习」导出。')
+}
 function theme(){document.documentElement.classList.toggle('dark',!!state.dark)}
 theme();
 $('#theme').onclick=()=>{state.dark=!state.dark;theme();save()};
@@ -238,7 +253,7 @@ function fastPage(){
   <label class="draft">预判、失败用例与独立验算（仅本机保存）<textarea rows="4" data-draft="quick">${escapeHTML(state.notes.quick||'')}</textarea></label>
   ${blankPack()}<div class="text">${q.task}</div>
   <details class="solution"><summary>验算后核对账本和反例</summary><div class="text">${q.solution}</div></details>
-  <details class="reference"><summary>AI 生成参考实现</summary><p>另解压到新目录，避免覆盖自己的代码。</p>${download('quant-reference.zip',guide.packs.reference,'参考包')}<div class="text">${q.reference}</div></details>
+  <details class="reference"><summary>AI 生成参考实现</summary><p>另解压到新目录，进入参考包根目录运行 <code>python practice/check_quick.py --reference</code>。不加参数会检查空白文件。</p>${download('quant-reference.zip',guide.packs.reference,'参考包')}<div class="text">${q.reference}</div></details>
   <div class="jump">${href('#fast','回到快速路线')+href('#first','继续完整主线')}</div>
  </section>
  <section class="area" id="lunch">
@@ -294,11 +309,13 @@ function review(){
  const block=(t,arr,emp)=>`<h2>${t} <small>${arr.length}</small></h2>${arr.join('')||'<p class="aside">'+emp+'</p>'}`;
  const planned=entries.map(([n,time])=>`<div class="flex record">${href(destination(n),(time<=Date.now()?'到期　':new Date(time).toLocaleDateString('zh-CN')+'　')+(chapterBy(n)?.title||standalone[n]))}<button class="minor" data-clear="${n}">完成复习</button></div>`);
  return layout('我的复习',`<div class="task"><b>${nDone()} / ${lessons.length} 个小节已读　·　${taskProgress()}　·　已答 ${Object.keys(state.answers).length} 题</b><progress max="${lessons.length}" value="${nDone()}"></progress>
- <p>${offline?'浏览器禁止持久保存。请在离开页面前导出报告。':'进度、答题与笔记仅保存在当前浏览器，清除站点数据或换设备后不会同步。'}</p><div class="actions">${href(state.started||'#setup','继续学习','solid')}<button class="outline" data-export="all">导出全部记录</button></div></div>
+ <p>${offline||'记录仅存于当前浏览器。网页、离线文件和其他设备不会自动同步。'} 导出的 Markdown 供异地查阅，不能自动恢复勾选。换设备前请分别导出并保留两份。</p><div class="actions">${href(state.started||'#setup','继续学习','solid')}<button class="outline" data-export="all">导出全部记录</button></div></div>
  ${block('复习计划',planned,'在每章末尾选择下一次复习间隔。')+block('错题',wrong,'暂时没有错题。进入章前诊断即可开始。')+block('收藏',pins,'点小节标题旁的星号保存。')+block('交付草稿',notes,'在工作交付区写下你的意见。')}`)
 }
 function report(id){
  let s='# Quant 求职实战 · 学习记录\n\n';
+ const stamp=new Date().toISOString();
+ if(id==='all')s+='导出时间　'+stamp+'\n\n续读位置　'+(state.started||'#setup')+'\n\n';
  for(const c of chapters){
    if(id!=='all'&&c.n!==id)continue;
    s+='## '+c.num+'　'+c.title+'\n\n'+(c===foundation?'':'验收要求　'+c.out+'\n\n');
@@ -315,7 +332,8 @@ function report(id){
    }
  }
  const url=URL.createObjectURL(new Blob([s],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');
- a.href=url;a.download='Quant-'+id+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+ const suffix=id==='all'?'-'+stamp.replace(/[:.]/g,'-')+'-'+Math.random().toString(36).slice(2,8):'';
+ a.href=url;a.download='Quant-'+id+suffix+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
 const search=$('#search'),input=$('#keywords');
 let indexCache;

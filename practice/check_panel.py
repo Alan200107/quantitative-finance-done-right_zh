@@ -221,7 +221,9 @@ def main():
         check_isolation(work)
         if args.market:
             check_market(work, args.market)
-    except (NotImplementedError, AssertionError) as exc:
+    except NotImplementedError as exc:
+        raise SystemExit(f"待实现 · practice/panel.py · {exc}") from None
+    except AssertionError as exc:
         raise SystemExit(f"未通过　{exc}") from None
 
 

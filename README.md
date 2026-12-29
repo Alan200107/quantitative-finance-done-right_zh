@@ -40,7 +40,16 @@ python -m pip install -r requirements.txt
 python practice/check_basics.py
 ```
 
-第一次运行会停在待写函数。只改 `practice/` 下对应的同名学生文件，例如 [basics.py](practice/basics.py)。完成后重跑检查器。公开检查器、教学数据和读表工具可以直接用。需要参考时在网页展开相应练习末尾的实现，另解压参考包，避免覆盖自己的文件。
+第一次运行会提示「待实现」并以非零状态退出。只改 `practice/` 下对应的学生文件。首次安装需要联网或本地安装包，已有依赖时直接激活原环境。下表命令在同时含 `practice/` 和 `requirements.txt` 的目录逐项运行。参考包另解压，切到它的根目录，在同一检查命令末尾加 `--reference`。不加参数仍检查学生文件。
+
+| 入口 | 运行方法 |
+|---|---|
+| [前 20 分钟](https://alan200107.github.io/quantitative-finance-done-right_zh/#diagnosis) | 先算回本、选盒，下一段再做复制样本和组合约束。无需电脑 |
+| [闭卷模拟](https://alan200107.github.io/quantitative-finance-done-right_zh/#screen)与[四笔机会](https://alan200107.github.io/quantitative-finance-done-right_zh/#quick) | 只需标准库。写 `practice/quick.py`，运行 `python practice/check_quick.py`。封卷后按网页另存并运行 `python screen_check.py`。余下 140 分钟沿用原文件 |
+| [面板](https://alan200107.github.io/quantitative-finance-done-right_zh/#panel) | `python practice/check_panel.py`。乱序变式另加 `--versions`。接开发行情时按网页另存 `A.py`，练习包内没有项目脚本 |
+| [归因](https://alan200107.github.io/quantitative-finance-done-right_zh/#factors) | `python practice/check_factors.py`。默认用合成月表，离线可做 |
+| [训练](https://alan200107.github.io/quantitative-finance-done-right_zh/#train) | `python practice/check_train.py`。先看开发期，冻结方案后才加 `--test` |
+| [监控](https://alan200107.github.io/quantitative-finance-done-right_zh/#monitor) | `python practice/check_monitor.py`。使用冻结预报，单独计算校准、暂停日与误停损失 |
 
 | 任务 | 可复用 | 自己完成 |
 |---|---|---|
@@ -86,7 +95,7 @@ python practice/check_basics.py
 
 ## 阅读记录
 
-在同一浏览器中点「继续学习」回到上次阅读位置。按 `/` 或 `⌘ K`、`Ctrl K` 搜索。左右方向键在当前路线中翻章。「我的复习」可以导出错题、收藏、交付草稿与计划。
+在同一浏览器中点「继续学习」回到上次阅读位置。按 `/` 或 `⌘ K`、`Ctrl K` 搜索。左右方向键在当前路线中翻章。[我的复习](https://alan200107.github.io/quantitative-finance-done-right_zh/#review)可导出带时间的 Markdown，含续读位置、勾选、错题、收藏、草稿与计划。网页、离线 HTML 和其他设备的记录各自独立。换设备前分别导出并保留各份，文件可查阅，不能自动导入进度。若另一标签页更新了记录，先导出本页再刷新。
 
 当前 75 个正文小节沿用原地址。早期 28 章按[原章号与小节映射](source/legacy.json)自动跳转，每串六位数字依次表示原六节的目标节号。例如 `#s2.1.2` 转至 `#sT2.1`，`#sT2.4` 保持原位。进度首次从 `quantzh.reader.2` 或更早的 `.1` 复制到 `.3`，旧记录不改写。合并章节的笔记按原章号拼接，复习取最早日期，答题记录只迁移新版保留的题目。旧版记录仍保留在原浏览器中。[查阅上一版完整目录与源码](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/997f42dd4ef61527fe839fa41cc741f44638f9f1)。
 

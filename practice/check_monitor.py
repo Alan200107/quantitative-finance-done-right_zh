@@ -7,6 +7,9 @@ import numpy as np
 
 from cases import TEST, paper
 
+if not __debug__:
+    raise SystemExit("验收需要断言，请取消 -O 或 PYTHONOPTIMIZE 后重试")
+
 
 def check_timing(lab):
     # 与原项目 C 同一对反例。第 1006 日一笔的结果要到第 1012 日才知道。

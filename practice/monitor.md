@@ -5,11 +5,11 @@
 **先预判。** 从第 811 日起每五个交易日打一次分。第 961 日收盘能复核多少笔已入选结果？如果把未下单的机会也算进校准表，会怎样改变对高分组的判断？记下你预计稳定环境下的误停概率、突变后的首个可能检出日，以及停机会改善还是损害净额。锁定这些猜测再看数据。
 
 ```sh
-python -c "from practice.cases import paper; print(paper().head(8))"
+python -c "from practice.cases import paper; print(paper().drop(columns='win').head(8))"
 python practice/check_monitor.py
 ```
 
-在仓库或练习包根目录运行。第二条命令最初应提示函数还没写。只改 `practice/monitor.py`。`paper()` 给出信号日 `day`、编号 `asset`、成熟日 `maturity`、冻结预报 `p`、纸面入选标记 `chosen`、结算结果 `win`。每天固定选两笔，未入选也有纸面标签。
+在仓库或练习包根目录运行。首条只预览信号日 `day`、编号 `asset`、成熟日 `maturity`、冻结预报 `p` 和入选标记 `chosen`。`paper()` 还生成模拟标签 `win`，锁定训练方案后再做监控，只按成熟时点使用。第二条起初应提示待实现。只改 `practice/monitor.py`。
 
 实现 `calibration(book, asof, chosen)`。只看截至 `asof` 收盘已成熟且入选标记等于指定布尔值的行。返回样本数、平均预报、实际胜率和逐笔平方误差均值，空组返回 `None`。对比 817、961、1112 三个日期并标出样本量。停机后照常给纸面记录打分。
 

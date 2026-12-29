@@ -44,12 +44,14 @@ def unpack(encoded, folder, reference):
     print(folder.name, len(expected), "个文件与源码一致，未打包本地数据")
 
 
-def run(folder, *args, missing=False):
+def run(folder, *args, missing=False, rejects=None):
     # 忽略外部 PYTHONPATH，禁用 .pyc，避免复用仓库代码或替换前的缓存。
     result = subprocess.run([sys.executable, "-B", "-E", "-s", "-X", "utf8", *args], cwd=folder,
                             text=True, capture_output=True, timeout=90)
     detail = f"{args}\n{result.stdout}\n{result.stderr}"
-    if missing:
+    if rejects:
+        assert result.returncode != 0 and rejects in result.stderr, detail
+    elif missing:
         hints = ("NotImplementedError", "待实现", "先实现")
         assert result.returncode == 1 and any(x in result.stderr for x in hints), detail
     else:
@@ -104,21 +106,50 @@ def monthly_data(folder):
     print("离线月表取数、单位、校验值与拒绝重复月、缺月、缺失值通过")
 
 
+def check_starters(student, reference, screen):
+    checks = unescape(screen.split('<pre class="python"><code>')[1].split('</code>')[0])
+    (student/"screen_check.py").write_text(checks, encoding="utf-8")
+    for name in TASKS:
+        path = f"practice/check_{name}.py"
+        run(student, path, missing=True)
+        run(student, path, "--reference", rejects="参考")
+        if name in ("basics", "coding", "factors", "train", "monitor"):
+            run(student, "-O", path, rejects="PYTHONOPTIMIZE")
+    run(student, "practice/check_panel.py", "--versions", missing=True)
+    run(student, "screen_check.py", missing=True)
+    run(student, "-O", "screen_check.py", rejects="PYTHONOPTIMIZE")
+    print("八个空白入口、面板选做、误用参考包和关闭断言均拒绝通过")
+
+    for name in TASKS:
+        fill(student/f"practice/{name}.py", reference/f"practice/answers/{name}.py")
+    run(student, "screen_check.py")
+    # 忽略 D4 的升级不会改变成交名单，两个入口仍须发现错误。
+    broken = """import runpy,sys
+import practice.quick as q
+sys.modules['quick'] = q
+visible = q.visible
+q.visible = lambda rows, t: visible([r for r in rows if r[:2] != ('D4', 2)], t)
+"""
+    for path, reason in [("screen_check.py", "AssertionError"), ("practice/check_quick.py", "D4")]:
+        run(student, "-c", broken + f"runpy.run_path('{path}', run_name='__main__')", rejects=reason)
+    # 即使其余函数已独立写好，公共左逆函数仍须亲自验收。
+    run(student, "-c", """import runpy, sys
+sys.path.insert(0, 'practice')
+import factors
+def missing(X):
+    raise NotImplementedError("缺少公共左逆")
+factors._basis = missing
+runpy.run_path('practice/check_factors.py', run_name='__main__')
+""", rejects="缺少公共左逆")
+    print("封卷核对通过，能拒绝错版快照和漏写的归因函数")
+
+
 def validate(work, packs, project, screen):
     assert set(packs) == {"blank", "reference"}
     student, reference = work/"blank", work/"reference"
     unpack(packs["blank"], student, False)
     unpack(packs["reference"], reference, True)
-    for name in TASKS:
-        run(student, f"practice/check_{name}.py", missing=True)
-    run(student, "practice/check_panel.py", "--versions", missing=True)
-    print("八个空白入口及面板选做均提示未实现")
-    for name in TASKS:
-        fill(student/f"practice/{name}.py", reference/f"practice/answers/{name}.py")
-    # 照读者实际看到的闭卷核对代码测试，在填好的空白包中不读答案目录。
-    checks = unescape(screen.split('<pre class="python"><code>')[1].split('</code>')[0])
-    run(student, "-c", checks)
-    print("闭卷模拟的封卷断言通过")
+    check_starters(student, reference, screen)
     assert project == (ROOT/"projects/A.py").read_bytes()
     for folder in (student, reference):
         (folder/"A.py").write_bytes(project)

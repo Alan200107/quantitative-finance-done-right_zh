@@ -7,6 +7,9 @@ from statsmodels.regression.linear_model import OLS
 
 from factor_data import FACTORS, load_months, synthetic
 
+if not __debug__:
+    raise SystemExit("验收需要断言，请取消 -O 或 PYTHONOPTIMIZE 后重试")
+
 
 def close(label, actual, expected):
     if np.shape(actual) != np.shape(expected) or not np.isfinite(actual).all():
@@ -91,6 +94,12 @@ def check(impl, csv_path=None):
     # 手算题的输入。下方对照值由 statsmodels 独立计算。
     hand_X = np.array([[1., -0.001], [1., -0.001], [1., 0.001], [1., 0.001]])
     hand_y = np.array([-2., -8., 20., 10.]) / 1e4
+    P, U = impl._basis(hand_X.copy())
+    if np.shape(P) != (2, 4) or np.shape(U) != (4, 2):
+        raise AssertionError("_basis 应返回形状 (2, 4) 的左逆和 (4, 2) 的正交基")
+    close("左逆", P @ hand_X, np.eye(2))
+    close("正交基", U.T @ U, np.eye(2))
+    close("列空间投影", U @ U.T, hand_X @ P)
     cases.append((hand_X, hand_y))
     fits = []
     for X, y in cases:

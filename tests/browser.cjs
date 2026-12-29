@@ -339,6 +339,36 @@ async function regression() {
       });
       assert.equal(redirects,28*13+9);
       console.log(width,redirects,'处旧地址和两代阅读记录通过');
+      if(width===390){
+        // 同一份离线 HTML 打开两次。后写入的旧页面不能冲掉另一页的最新笔记。
+        await p.goto(url+'#quick');
+        const stale=await context.newPage();
+        await stale.goto(url+'#quick');
+        await p.locator('#quick textarea').fill('新笔记留在原设备');
+        await stale.locator('#quick textarea').fill('另一页需要导出的草稿');
+        await stale.goto(url+'#review');
+        await stale.locator('[data-export=all]').waitFor();
+        assert.match(await stale.locator('#main .task').first().innerText(),/暂停保存/);
+        const download=async page=>{
+          const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-export=all]').click()]);
+          return [file.suggestedFilename(),fs.readFileSync(await file.path(),'utf8')];
+        };
+        const [a,mdA]=await download(stale);
+        assert.ok(mdA.includes('另一页需要导出的草稿')&&mdA.includes('#quick'));
+        await p.reload();
+        assert.equal(await p.locator('#quick textarea').inputValue(),'新笔记留在原设备');
+        await p.goto(url+'#review');
+        const [b,mdB]=await download(p);
+        assert.notEqual(a,b);
+        assert.ok(mdB.includes('新笔记留在原设备')&&!mdB.includes('另一页需要导出的草稿'));
+        const damaged='{"notes":{"quick":"尚可找回"';
+        await p.evaluate(raw=>localStorage.setItem('quantzh.reader.3',raw),damaged);
+        await p.reload();
+        await p.goto(url+'#quick');
+        await p.locator('#quick textarea').fill('本页临时内容');
+        assert.equal(await p.evaluate(()=>localStorage.getItem('quantzh.reader.3')),damaged);
+        console.log('旧标签页与损坏记录保护、分开导出通过');
+      }
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;
       await context.close();

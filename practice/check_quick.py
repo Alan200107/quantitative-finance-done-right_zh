@@ -20,7 +20,11 @@ def check_visible(work):
     require(first["C1"] == (2, 55), "C1 的旧版晚到，检查版本号")
     require(first == work.visible(rows[::-1], 5), "倒序读入不应影响快照")
     require(work.visible(rows.copy(), 1) == {}, "没有可见信号时应返回空字典")
-    require(work.visible(rows.copy(), 6).get("B2") == (1, 70), "同刻收到不可用")
+    at6 = {"C1": (2, 55), "B2": (1, 70), "D4": (2, 75), "A0": (1, 90)}
+    for t, expected in [(6, at6), (7, {**at6, "B2": (2, 45)})]:
+        for order in (rows.copy(), rows[::-1]):
+            require(work.visible(order, t) == expected,
+                    f"截止 {t}，核对全部版本。D4 两版都能成交，名单相同不代表版本正确")
     require(work.visible([("X", 3, 4, 2, 70)], 4) == {}, "提前收到也须等公开")
     print("通过　两条时间边界、迟到旧版与乱序")
 
@@ -57,12 +61,17 @@ def check_future(work):
     original = replay(quick.ROWS, 5)
     verify(original[1], ["B2", "D4"], 0.5, "截止 5")
     require(replay(revised, 5) == original, "改动未来的 B2 版本改变了历史快照或账本")
+    middle = replay(quick.ROWS, 6)
+    verify(middle[1], ["B2", "D4", "A0"], -1.5, "截止 6")
+    require(replay(revised, 6) == middle, "同刻收到的 B2 修订不能改变截止 6 的结果")
     # 正对照。等到这版可见后，改动必须真正改变决策。
     old, new = replay(quick.ROWS, 7), replay(revised, 7)
     require(old[0].get("B2") == (2, 45) and new[0].get("B2") == (2, 95),
             "截止 7 未读到 B2 的实际修订值")
     verify(old[1], ["D4", "A0"], -3.5, "截止 7 原表")
     verify(new[1], ["B2", "D4", "A0"], -1.5, "截止 7 改动后")
+    for t, (snap, result), net in [(6, middle, -.375), (7, old, -2.75)]:
+        verify(work.evaluate(quick.OPPORTUNITIES.copy(), snap, .25), result[0], net, f"截止 {t} 降费")
     print("通过　修改未来版本，历史不变，新版可见后成交和净额确实变化")
 
 

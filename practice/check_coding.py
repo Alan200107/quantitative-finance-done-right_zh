@@ -3,6 +3,9 @@ import argparse
 import math
 from random import Random
 
+if not __debug__:
+    raise SystemExit("验收需要断言，请取消 -O 或 PYTHONOPTIMIZE 后重试")
+
 cli = argparse.ArgumentParser()
 cli.add_argument("--reference", action="store_true")
 cli.add_argument("--task", choices=("1","2","3"))

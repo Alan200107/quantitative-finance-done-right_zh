@@ -79,7 +79,10 @@ if __name__ == "__main__":
     parser.add_argument("--ledger", help="A01 完整账本路径")
     args = parser.parse_args()
     if args.reference:
-        from answers import pair as work
+        try:
+            from answers import pair as work
+        except ImportError:
+            parser.error("空白包不含答案，请在含 practice/answers/pair.py 的参考包中核验")
     else:
         import pair as work
     try:

@@ -7,6 +7,9 @@ import pandas as pd
 
 from basics import sample
 
+if not __debug__:
+    raise SystemExit("验收需要断言，请取消 -O 或 PYTHONOPTIMIZE 后重试")
+
 
 def rejects(fn, args, reason):
     try:

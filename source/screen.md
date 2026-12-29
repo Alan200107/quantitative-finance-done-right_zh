@@ -1,13 +1,13 @@
-**计时前。** 解压空白包到新目录，只开 `practice/quick.py`。保留题面和标准库，关闭搜索、补全助手、旧代码和答案。先读输入，遮住毛收益。用手机倒计时 40 分钟。已看过实现就标为复测。
+**计时前。** 在新目录解压空白包。终端停在能看到 `practice/` 的目录，编辑器只开 `practice/quick.py`。保留题面和标准库，关闭搜索、补全助手、旧代码和答案。先遮住毛收益，倒计时 40 分钟。看过实现就标为复测。
 
 **本场把截止 5 改为 6，另测截止 7。** 完整快照乱序到达。公开和收到都严格早于截止，取同股最高可见版本。胜率至少 60% 才买，缺信号跳过。买卖各付 1 bp，按全部机会平均。成交按输入顺序返回。
 
 | 分钟 | 到点留下的证据 |
 |---|---|
 | 0–5 | 纸上写两份可见版本与成交名单。再看毛收益，算两个净额。 |
-| 5–15 | 一遍扫描写 `visible`，保存两次输出。倒序输入再测，确认同刻公开和同刻收到都不能提前用。 |
+| 5–15 | 一遍扫描写 `visible`，保存两次完整快照，倒序再测。用截止 5 的 D4 测同刻公开，用截止 6 的 B2 测同刻收到。 |
 | 15–25 | 写 `evaluate`，用手算数字作断言。试空信号和单边费率降至 0.25 bp，先预测再验。 |
-| 25–35 | 只将 B2 第二版改为 95%。断言早期不变、后期确有响应。故意放宽收到时间的边界，记录首个失败，修复再跑。 |
+| 25–35 | 在副本里只将 B2 第二版改为 95%。断言早期不变、后期确有响应。故意放宽收到时间的边界，记录首个失败，修复再跑。 |
 | 35–40 | 运行 `python practice/check_quick.py`。录音讲清时间、额外空间、费用分母和迟到旧版。40 分钟封存代码，未完成也停。 |
 
 交付物是一份代码、自己的断言、一次失败与修复记录、60 秒录音。下方提示只在自测失败后使用。看提示后仍可完成练习，成绩标为辅助完成。
@@ -30,17 +30,22 @@
 
 <details class="grading"><summary>已封卷 · 核对独立测试和自评分表</summary>
 
-从解压根目录打开 Python，运行下列核对。对照封卷前自己的断言，事后补写的测试不计分。
+把下列代码存为与 `practice/` 同级的 `screen_check.py`，在该目录运行 `python screen_check.py`。它检查自己写的函数。对照封卷前的断言，事后补写的测试不计分。
 
 ```python
 from practice.quick import ROWS, OPPORTUNITIES, visible, evaluate
 
+if not __debug__:
+    raise SystemExit("验收需要断言，请取消 -O 或 PYTHONOPTIMIZE 后重试")
+
 def replay(rows, t, fee=1):
     return evaluate(OPPORTUNITIES, visible(rows, t), fee)
 
-assert visible(ROWS[::-1], 6) == visible(ROWS, 6)
+six = {"A0": (1, 90), "B2": (1, 70), "C1": (2, 55), "D4": (2, 75)}
+for order in (ROWS, ROWS[::-1]):
+    assert visible(order, 6) == six
+    assert visible(order, 7) == {**six, "B2": (2, 45)}
 assert visible(ROWS, 5)["D4"] == (1, 60)
-assert visible(ROWS, 6)["B2"] == (1, 70)
 assert replay(ROWS, 6) == (["B2", "D4", "A0"], -1.5)
 assert replay(ROWS, 7) == (["D4", "A0"], -3.5)
 assert replay(ROWS, 6, .25) == (["B2", "D4", "A0"], -.375)
@@ -51,6 +56,7 @@ assert visible(changed, 6) == visible(ROWS, 6)
 assert replay(changed, 6) == replay(ROWS, 6)
 assert replay(changed, 7) == (["B2", "D4", "A0"], -1.5)
 assert evaluate(OPPORTUNITIES, {}) == ([], 0)
+print("封卷核对通过。调试记录和口述仍需自评。")
 ```
 
 截止 6，净额为 $(8-6-8)/4$。截止 7，B2 第二版才生效。降费每笔成交节省 1.5 bp，两次分别成交三笔和两笔。用字典处理 $n$ 条快照、$m$ 个机会和 $k$ 只可见证券，平均时间 $O(n+m)$，额外空间 $O(k)$，另计成交列表。若新版只含增量，不能直接丢弃旧版。

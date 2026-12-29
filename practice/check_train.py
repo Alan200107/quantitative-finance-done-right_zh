@@ -8,6 +8,9 @@ import pandas as pd
 
 from cases import FOLDS, FROZEN, MODELS, STATES, TEST, VALID, panel, score, validate_scores
 
+if not __debug__:
+    raise SystemExit("验收需要断言，请取消 -O 或 PYTHONOPTIMIZE 后重试")
+
 
 def check_fit(history, block):
     """直接检验叶频率和惩罚逻辑回归的一阶条件，不用 sklearn 重训一遍。"""
