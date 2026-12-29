@@ -18,7 +18,7 @@ async function regression() {
       }
       await p.goto(url);
       await p.waitForSelector('.item');await capture('home');
-      assert.equal(await p.locator('.item').count(),29);
+      assert.equal(await p.locator('.item').count(),14);
       await p.locator('.foundation .item').click();
       await p.locator('#ch0').waitFor();
       await p.waitForTimeout(80);await capture('intro');
@@ -43,42 +43,45 @@ async function regression() {
       await p.locator('#ch0').waitFor();
       assert.equal(await p.locator('[data-read="0.1.2"]').getAttribute('aria-pressed'),'true');
       assert.equal(await p.locator('.pg progress').getAttribute('max'),'10');
-      await p.locator('.pager a[href="#ch1"]').click();
-      await p.locator('#ch1').waitFor();
-      await p.locator('#ch1 .aside a[href="#s0.1.1"]').click();
+      await p.locator('.pager a[href="#chR1"]').click();
+      await p.locator('#chR1').waitFor();
+      await p.locator('#chR1 .aside a[href="#s0.2.2"]').click();
       await p.locator('#ch0').waitFor();
       await p.locator('nav a[href="#review"]').click();
       await p.locator('[data-clear="0"]').waitFor();
       await p.locator('a.record[href="#s0.1.2"]').waitFor();
       await p.locator('nav a[href="#home"]').click();
       await p.locator('.foundation .item').waitFor();
-      await p.locator('[data-group=star]').click();
-      assert.equal(await p.locator('.item:visible').count(),12);
+      for(const [group,n] of Object.entries({R:8,M:2,T:2,D:1,intro:1})){
+        await p.locator('[data-group='+group+']').click();
+        assert.equal(await p.locator('.item:visible').count(),n);
+      }
       await p.locator('[data-group=all]').click();
-      await p.locator('.item[href="#ch1"]').click();
-      await p.waitForSelector('#ch1');await capture('reader');
+      await p.locator('.item[href="#chR1"]').click();
+      await p.waitForSelector('#chR1');await capture('reader');
       const exportDownload=p.waitForEvent('download');
-      await p.locator('[data-export="1"]').click();
-      assert.equal((await exportDownload).suggestedFilename(),'Quant-1.md');
+      await p.locator('[data-export="R1"]').click();
+      assert.equal((await exportDownload).suggestedFilename(),'Quant-R1.md');
       await p.locator('nav a[href="#project"]').click();
-      await p.locator('#A details').first().locator('summary').click();
+      await p.locator('#A').waitFor();
+      assert.equal(await p.locator('#A details[open]').count(),0);
       const before=p.waitForEvent('download');
       await p.locator('[download="A.py"]').click();
       assert.equal(fs.readFileSync(await (await before).path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/A.py'),'utf8'));
-      await p.goto(url+'#ch1'); await p.locator('#ch1').waitFor();
-      assert.equal(await p.locator('#quiz1[open]').count(),0);
-      await p.locator('#quiz1 summary').click();
-      await p.locator('#quiz1[open]').waitFor();
-      await p.locator('#quiz1 [data-opt]').first().click();
-      await p.goto(url+'#quiz1');
+      await p.goto(url+'#chR1'); await p.locator('#chR1').waitFor();
+      assert.equal(await p.locator('#quizR1[open]').count(),0);
+      await p.locator('#quizR1 summary').click();
+      await p.locator('#quizR1[open]').waitFor();
+      await p.locator('#quizR1 [data-opt]').first().click();
+      await p.goto(url+'#quizR1');
       assert(await p.locator('.feedback').first().textContent());
       await p.locator('[data-pin]').first().click();
       await p.locator('[data-read]').first().click();
       await p.locator('#note').fill('验收记录 <模拟> & 数字');
       await p.locator('[data-days="3"]').click();
-      await p.reload();await p.waitForSelector('#ch1');
+      await p.reload();await p.waitForSelector('#chR1');
       assert.equal(await p.locator('[data-read]').first().getAttribute('aria-pressed'),'true');
-      await p.locator('#quiz1[open]').waitFor();
+      await p.locator('#quizR1[open]').waitFor();
       assert.equal(await p.locator('#note').inputValue(),'验收记录 <模拟> & 数字');
       assert(await p.locator('.feedback').first().textContent());
       await p.locator('nav a[href="#review"]').click();
@@ -109,8 +112,10 @@ async function regression() {
         function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
         for(const id of ['home','routes','project','practice','review','ch0'])open(id);
         topics+=document.querySelectorAll('.topic').length;
-        for(let i=1;i<=28;i++){
+        for(const i of parts.flatMap(part=>part.chs.map(c=>c.n))){
+          const ends={R8:'#A',T2:'#B',M2:'#C',D1:'#interview'};
           open('ch'+i);
+          if(ends[i]&&document.querySelector('.pager a:last-child').hash!==ends[i])issues.push([i,'track ending']);
           if(!document.querySelector('article .aside a[href^="#s0."]'))issues.push([i,'foundation link']);
           const current=document.querySelectorAll('.topic').length;
           topics+=current;
@@ -129,44 +134,61 @@ async function regression() {
           document.querySelector('[data-retry]').click();
         }
         for(const id of links)if(!ids.has(id))issues.push(['missing',id]);
-        if(topics!==156||count!==84)issues.push(['totals',topics,count]);
+        if(topics!==75||count!==39)issues.push(['totals',topics,count]);
         return {topics,count,m,links:links.size,issues};
       });
       console.log(width,JSON.stringify(stats).slice(0,1500));
-      await p.goto(url+'#lab11');await p.waitForSelector('#lab11');await p.waitForTimeout(150);await capture('lab');
+      await p.goto(url+'#lab11');await p.waitForSelector('#labR4');await p.waitForTimeout(150);await capture('lab');
       assert.match(await p.locator('#yval').textContent(),/2\.218/);
-      await p.goto(url+'#s1.1.1');await p.waitForSelector('#ch1');await p.waitForTimeout(130);await capture('math');
+      await p.goto(url+'#s1.1.1');await p.waitForSelector('#chR1');await p.waitForTimeout(130);await capture('math');
       await p.locator('#theme').click();await capture('dark');
       await p.goto(url+'#sample');await p.waitForSelector('#sample');
       await p.locator('#solution summary').click();await capture('audit');
       const [out]=await Promise.all([p.waitForEvent('download'),p.locator('[download="daily_pnl.csv"]').click()]);
       assert.equal(fs.readFileSync(await out.path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/audit/daily_pnl.csv'),'utf8'));
-      // Load a pre-edit bookmark, reading marker and draft before testing redirects.
-      await p.evaluate(()=>localStorage.setItem('quantzh.reader.1', JSON.stringify({
-        started:'#s2.1.2',last:2,pins:{'2.1.2':true},done:{'2.1.2':true},notes:{2:'原有笔记'}
-      })));
+      // Simulate a reader upgrading on the same device. Keep their v1 backup intact.
+      await p.evaluate(()=>{
+        localStorage.removeItem('quantzh.reader.2');
+        localStorage.setItem('quantzh.reader.1',JSON.stringify({
+          started:'#s2.1.2',last:2,pins:{'2.1.2':true,'4.2.1':true},done:{'2.1.2':true},
+          notes:{2:'原有笔记',27:'第二份笔记',4:'白板草稿',24:'评审记录'},
+          due:{2:300,27:200,4:250},answers:{'1-0':2,'24-0':1}
+        }));
+      });
       await p.reload();
       await p.goto(url+'#home');
-      await p.locator('.hero a[href="#s2.1.1"]').click();
-      await p.locator('[data-pin="2.1.1"][aria-pressed=true]').waitFor();
-      assert.equal(await p.locator('[data-read="2.1.1"]').getAttribute('aria-pressed'),'true');
-      assert.equal(await p.locator('#note').inputValue(),'原有笔记');
-      await p.locator('[data-pin="2.1.1"]').click();
+      await p.locator('.hero a[href="#sT2.1"]').click();
+      await p.locator('[data-pin="T2.1"][aria-pressed=true]').waitFor();
+      assert.equal(await p.locator('[data-read="T2.1"]').getAttribute('aria-pressed'),'true');
+      assert.match(await p.locator('#note').inputValue(),/原有笔记[\s\S]*第二份笔记/);
+      await p.locator('[data-pin="T2.1"]').click();
       await p.reload();
-      await p.waitForSelector('[data-pin="2.1.1"][aria-pressed=false]');
+      await p.waitForSelector('[data-pin="T2.1"][aria-pressed=false]');
+      await p.goto(url+'#review');
+      await p.locator('[data-clear="board4"]').waitFor();
+      assert.equal(await p.locator('[data-unpin="board4"]').count(),1);
+      const report=p.waitForEvent('download');
+      await p.locator('[data-export=all]').click();
+      const md=fs.readFileSync(await (await report).path(),'utf8');
+      assert(md.includes('白板草稿')&&md.includes('评审记录')&&md.includes('第二份笔记'));
+      const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.2')));
+      assert.equal(saved.due.T2,200);
+      assert.deepEqual(saved.answers,{'1-0':2});
       await p.goto(url+'#reverse');
-      await p.waitForURL('**#s13.2.2');
+      await p.waitForURL('**#s3.3');
+      for(const [old,now] of [['ch4','board4'],['ch24','audit'],['s13.2.2','s3.3'],['ch28','chD1']]){
+        await p.goto(url+'#'+old);
+        await p.waitForURL('**#'+now);
+        await p.waitForFunction(key=>document.getElementById(key)!=null,now);
+      }
       const redirects = await p.evaluate(()=> {
-        const aliases=parts
-          .flatMap(p=>p.chs).flatMap(c=>c.units).flatMap(u=>u.rows)
-          .flatMap(row=>(row.merged||[]).map(old=>['s'+old,'s'+row.id]));
-        for(const [old,now] of aliases){
-          history.replaceState(null,'','#'+old);navigate();
-          if(location.hash!=='#'+now || !document.getElementById(now))throw Error('redirect '+old);
+        for(const [old,now] of moved){
+          history.replaceState(null,'',old);navigate();
+          if(location.hash!==now || !document.getElementById(now.slice(1)))throw Error('redirect '+old);
         }
-        return aliases.length;
+        return moved.size;
       });
-      assert.equal(redirects,22);
+      assert.equal(redirects,28*13+8);
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;
       await context.close();

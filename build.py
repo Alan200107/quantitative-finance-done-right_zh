@@ -2,9 +2,7 @@
 from pathlib import Path
 from urllib.parse import unquote
 import base64
-import html
 import json
-import random
 import re
 import subprocess
 import sys
@@ -26,7 +24,7 @@ def links(m):
     path=unquote(m[1])
     if path.startswith('#'):
         return m[0]
-    if path.startswith('第11章试做/'):
+    if path.startswith('audit/'):
         f='projects/audit/'+path.split('/')[1]
         return 'href="data:application/octet-stream;base64,'+binary(f)+'" download="'+Path(f).name+'"'
     raise ValueError(path)
@@ -58,11 +56,14 @@ def exercise(text):
 def foundation():
     # 第 0 章按概念回查，不参与岗位题库的随机排列或实验编号。
     raw=read('chapters/00.md')
-    raw=re.sub(r'\]\((\d{2})\.md\)',lambda m:f'](#ch{int(m[1])})',raw)
+    def chapter_link(m):
+        dest = 'R' + str(int(m[1][4:])) if m[1].startswith('core') else m[1]
+        return f'](#ch{dest})'
+    raw=re.sub(r'\]\((core\d\d|[MTD]\d)\.md\)',chapter_link,raw)
     text,tasks=raw.split('\n## 经典课后题\n')
     intro,*sections=re.split(r'^## ',text,flags=re.M)
     title,opening=intro.split('\n',1)
-    data=dict(n=0,num='0',title=title.split('　',1)[1],role='intro',
+    data=dict(n='0',num='0',title=title.split('　',1)[1],role='intro',
               concept='收益与复利、概率、统计、线性代数、微积分与优化',
               opening=md(opening),units=[],quiz=[])
     for i,section in enumerate(sections,1):
@@ -84,42 +85,40 @@ def foundation():
 
 def build():
     parts=json.loads(read('source/outline.json'))
-    questions=[s.split('|') for s in read('source/quiz.txt').splitlines() if s.strip()]
-    assert len(questions)==84 and all(len(r)==5 for r in questions)
-    rng=random.Random(17)
     for part in parts:
         for ch in part['chs']:
             n=ch['n']
-            ch['quiz']=[]
-            for q,a,b,c,ex in questions[3*n-3:3*n]:
-                opts=[a,b,c]
-                rng.shuffle(opts)
-                ch['quiz'].append({'q':q,'opts':opts,'correct':opts.index(a),'ex':ex})
-            raw=read('chapters/'+ch['num']+'.md')
+            filename='core'+ch['num'] if n.startswith('R') else n
+            ch['role']=n[0]
+            raw=read(f'chapters/{filename}.md')
             sections=re.split(r'^## (?:实战复盘|动手实现|变式练习|面试追问)\s*$',raw,flags=re.M)
             assert len(sections)==5,n
             main,job,code,extra,mock=sections
             lessons=re.split(r'^### +',main.strip(),flags=re.M)[1:]
-            rows=[r for u in ch['units'] for r in u['rows']]
-            assert len(lessons)==len(rows) and all(u["rows"] for u in ch["units"]),n
-            for r,lesson in zip(rows,lessons):
+            prefix=str(int(n[1:])) if n.startswith('R') else n
+            rows=[]
+            for i,lesson in enumerate(lessons,1):
                 title,body=lesson.split('\n',1)
-                assert title.startswith(r['id']+' '),(n,title)
-                r['question']=title[len(r['id']):].strip()
-                r['body']=md(body)
-            ch['q']=md(ch['q'])
-            ch['why']=md(ch['why'])
-            ch['job']=md(job)
-            ch['code']=md(code)
-            ch['mock']=md(mock)
+                number,name=title.split(' ',1)
+                assert number==f'{prefix}.{i}',(n,title)
+                rows.append(dict(id=number,title=name,question=name,body=md(body)))
+            assert rows and len(ch['quiz'])==3
+            ch['units']=[dict(rows=rows)]
+            for key in ('q','why'):
+                ch[key]=md(ch[key])
+            ch.update(job=md(job),code=md(code),mock=md(mock))
             ch['extra']=[exercise(x) for x in re.split(r'^### +',extra,flags=re.M)[1:]]
             assert len(ch['extra'])==2,n
-            scripts=re.findall(r'```python\s*\n(.*?)\n```',code,re.S)
+            scripts=re.findall(r'\x60{3}python\s*\n(.*?)\n\x60{3}',code,re.S)
             assert len(scripts)==1,(n,len(scripts))
-            output('examples/'+ch['num']+'.py',scripts[0].strip()+'\n')
-            ch['script']=binary('examples/'+ch['num']+'.py')
-    guide={file.stem:md(file.read_text(encoding='utf-8')) for file in sorted((ROOT/'source').glob('*.md'))}
+            output(f'examples/{filename}.py',scripts[0].strip()+'\n')
+            ch['script']=binary(f'examples/{filename}.py')
+            ch['filename']=filename+'.py'
+    guide={file.stem:md(file.read_text(encoding='utf-8')) for file in sorted((ROOT/'source').glob('*.md')) if file.stem!='board'}
     guide['foundation']=foundation()
+    guide['legacy']=json.loads(read('source/legacy.json'))
+    guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]
+    assert len(guide['board'])==3
     projects={f.name:binary(f) for f in sorted((ROOT/'projects').glob('*.py'))}
     blocks=render()
     book=re.sub(r'%%FRAG(\d+)%%',lambda m:dump(blocks[int(m[1])])[1:-1],dump([parts,guide,projects]))
@@ -127,6 +126,6 @@ def build():
     page=page.replace('/*SCRIPTS*/',read('assets/labs.js')+'\n'+read('assets/site.js'))
     assert '%%FRAG' not in page
     output('index.html',page)
-    print(f'第 0 章 + {len(parts)} 篇 · 共 {1+sum(len(p["chs"]) for p in parts)} 章 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')
+    print(f'第 0 章 + 8 章研究主线 + 5 章选修 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')
 if __name__=='__main__':
     build()

@@ -1,36 +1,47 @@
 # Quant 求职实战
 
-一本面向量化研究、量化机器学习与交易岗位的中文教材。全书 29 章、156 个小节。[第 0 章 · 数学基础](chapters/00.md) 附 10 道经典课后题。其余 7 篇、28 章配有 84 道诊断题、56 道带提示和解答的变式练习、28 个交互实验、28 份 Python 示例和 3 个完整模拟项目。
+**[手机与桌面在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[从第 1 章开始](https://alan200107.github.io/quantitative-finance-done-right_zh/#chR1)　·　[按岗位选读](https://alan200107.github.io/quantitative-finance-done-right_zh/#roles)　·　[6 周计划](https://alan200107.github.io/quantitative-finance-done-right_zh/#weeks)
 
-**[在线阅读《Quant 求职实战》](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[第 0 章 · 数学基础](https://alan200107.github.io/quantitative-finance-done-right_zh/#ch0)　·　[12 周学习安排](https://alan200107.github.io/quantitative-finance-done-right_zh/#weeks)
+准备量化研究岗，读 **8 章主线**，交一份可以复核的选股报告。量化机器学习、交易做市和定价另有 **5 章选修**。[第 0 章](chapters/00.md) 供随用随查，含 10 个手算例子和 10 道经典题。
 
-用手机浏览器打开后，可以把首页添加到主屏幕。下次用同一浏览器打开，点「继续学习」回到上次打开的章节。
-
-**[下载单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)**，保存后用现代浏览器打开。正文、公式、实验、数据与参考程序都在文件里，阅读时无需联网。也可以直接在下方按章阅读 Markdown。
+手机浏览器可以将首页添加到主屏幕。也可以[下载单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)，保存后用现代浏览器离线打开。正文、公式、交互实验、数据与参考代码都在文件里。
 
 ## 先试一份工作
 
-> 同事把 104 个交易日整理成了 100 笔滚动五日损益。他认为误差区间的下限高于零，打算申请模拟跟踪。你有 45 分钟复核这份周报。
+> 同事用 104 个交易日算出 100 笔滚动五日损益，认为平均收益的区间下限高于零，打算申请模拟跟踪。请在 45 分钟内复核这份周报。
 
-领取[任务单](projects/audit/任务单.md)和[模拟数据](projects/audit/daily_pnl.csv)，先独立完成。再看[第 11 章](chapters/11.md)的两种手算与[参考实现](projects/audit/参考实现.py)。从一张七天小表就能找到问题所在。
+领取[任务单](projects/audit/任务单.md)和[模拟数据](projects/audit/daily_pnl.csv)，独立写下判断。再对照[第 4 章](chapters/core04.md)和[参考实现](projects/audit/参考实现.py)，查清哪一天的损益被算了几次。
 
-每章先给一道工作题。可展开章前诊断，或直接看手算和推导。写完代码，试着改一个条件，再向同事说明判断是否改变。
+## 研究主线
 
-## 章节导航
+每章围绕一项工作，提供手算、Python 示例、可调参数的实验、诊断题、两道变式和面试追问。阅读器单独统计主线的 40 个小节。
 
-[第 0 章 · 量化研究需要的数学基础](chapters/00.md) 用 10 个手算例子复习收益与复利、概率与期望、统计误差、线性代数、微积分与优化。HTML 版可分别展开每道课后题的提示和解答，也可以从各章的「回看」链接返回对应概念。
+| 章节 | 能交给同事复核的结果 | 对应旧章 |
+|---|---|---|
+| [01 交易决策](chapters/core01.md) | 逐笔净额，以及只做部分机会和全部空仓的对照 | 1、3 |
+| [02 数据与时间切分](chapters/core02.md) | 历史版本查询、滚动切分和时间泄漏测试 | 17、18 |
+| [03 行业内选股](chapters/core03.md) | 同一张四股表上的排名、回归和持仓 | 13、19 |
+| [04 模型比较与统计误差](chapters/core04.md) | 同日差值和修正重叠后的区间 | 10、11 |
+| [05 多次尝试与盲测](chapters/core05.md) | 试验记录和事前冻结的评估方案 | 12、24 的盲测部分 |
+| [06 价差与波动](chapters/core06.md) | 逐期预测和参数失效检查 | 15、16 |
+| [07 分散化与仓位](chapters/core07.md) | 风险贡献、持仓限制及换手 | 8、20 |
+| [08 成本与回撤](chapters/core08.md) | 可从成交记录还原的净值与回撤 | 22、23 |
 
-| 篇 | 四项任务 |
-|---|---|
-| 一　交易与概率 | [01 胜率与盈亏](chapters/01.md) · [02 成交后的贝叶斯更新](chapters/02.md) · [03 条件期望与空仓](chapters/03.md) · [04 最优报价](chapters/04.md) |
-| 二　路径与风险 | [05 报警等待](chapters/05.md) · [06 停时与公平游戏](chapters/06.md) · [07 挂单成交](chapters/07.md) · [08 共同风险](chapters/08.md) |
-| 三　统计证据 | [09 小样本收缩](chapters/09.md) · [10 配对比较](chapters/10.md) · [11 重叠收益](chapters/11.md) · [12 多重检验](chapters/12.md) |
-| 四　回归与时序 | [13 行业中性化](chapters/13.md) · [14 高维回归](chapters/14.md) · [15 价差预测](chapters/15.md) · [16 波动预测](chapters/16.md) |
-| 五　数据与持仓 | [17 当时可见的数据](chapters/17.md) · [18 滚动验证](chapters/18.md) · [19 因子排序](chapters/19.md) · [20 组合约束](chapters/20.md) |
-| 六　成交与回测 | [21 订单簿撮合](chapters/21.md) · [22 换手与成本](chapters/22.md) · [23 回撤与风险](chapters/23.md) · [24 项目评审](chapters/24.md) |
-| 七　岗位专项 | [25 模型升级](chapters/25.md) · [26 可靠性与回退](chapters/26.md) · [27 做市与库存](chapters/27.md) · [28 期权复制](chapters/28.md) |
+原 4、5、6 章浓缩为[三道概率白板题](source/board.md)。原 24 章的对账与答辩放入[项目 A 评审清单](source/audit.md)和[项目追问](source/interview.md)。
 
-HTML 版的「学习路线」包含首轮 12 项、分岗位选读和 12 周安排。「练习与面试」可按章进入经典题、代码、实验与面试。「我的复习」汇总错题、收藏、草稿和复习计划。按 `/` 或 `⌘ K`、`Ctrl K` 搜索小节。章节内可用左右方向键换章。
+## 岗位选修
+
+| 方向 | 选读与交付 | 对应旧章 |
+|---|---|---|
+| 量化机器学习 | [M1 基准与交互](chapters/M1.md) · [M2 校准与回退](chapters/M2.md) → 项目 C | 14、25 → M1，9、26 → M2 |
+| 交易与做市 | [T1 订单簿与排队](chapters/T1.md) · [T2 成交信息与库存](chapters/T2.md) → 项目 B | 7、21 → T1，2、27 → T2 |
+| 衍生品定价 | [D1 期权复制](chapters/D1.md) → 核对支付表与报价 | 28 |
+
+## 阅读记录
+
+在同一浏览器中点「继续学习」回到上次阅读位置。按 `/` 或 `⌘ K`、`Ctrl K` 搜索。左右方向键在当前路线中翻章。「我的复习」可以导出错题、收藏、交付草稿与计划。
+
+旧网页版章号与小节书签会转到相应主题。合并章节的笔记按原章号拼接，复习取最早日期，答题记录只迁移新版保留的题目。旧版记录仍保留在原浏览器中。[查阅上一版完整目录与源码](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/997f42dd4ef61527fe839fa41cc741f44638f9f1)。
 
 ## 三个作品集项目
 
@@ -43,9 +54,10 @@ HTML 版的「学习路线」包含首轮 12 项、分岗位选读和 12 周安�
 项目与章节示例只需 Python 3 标准库。以下命令从仓库根目录执行。项目写入当前目录下的 `results_A`、`results_B`、`results_C`，再次运行会更新同名输出。可从各自的 `decision.md` 开始检查。
 
 ```sh
-python3 examples/01.py
+python3 examples/core01.py
 python3 projects/audit/参考实现.py
-python3 projects/A.py
+python3 projects/A.py --dev  # 仅生成开发期数据，写入 results_A_dev/
+python3 projects/A.py        # 锁定方案后查看测试期结果
 python3 projects/B.py
 python3 projects/C.py
 ```

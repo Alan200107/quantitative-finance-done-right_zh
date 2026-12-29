@@ -20,12 +20,92 @@ def table(file):
     with file.open(encoding="utf-8",newline="") as stream:
         return list(csv.DictReader(stream))
 
-def validate(work):
-    programs=sorted((root/'examples').glob('*.py'))
-    assert len(programs)==28
-    for program in programs:
+def read(path):
+    return (root/path).read_text(encoding='utf-8')
+
+def exercises(text, count, name):
+    items=re.split(r'^### +',text,flags=re.M)[1:]
+    assert len(items)==count,name
+    for item in items:
+        assert re.findall(r'^\*\*(提示|解答)\*\*',item,re.M)==['提示','解答'],item.splitlines()[0]
+        body,hint,answer=re.split(r'^\*\*(?:提示|解答)\*\*',item,flags=re.M)
+        assert all(part.strip() for part in (body.partition('\n')[2],hint,answer)),name
+
+def check_book(work):
+    catalog=json.loads(read('source/outline.json'))
+    chapters=[c for p in catalog for c in p['chs']]
+    expected=[f'R{i}' for i in range(1,9)]+['M1','M2','T1','T2','D1']
+    assert [c['n'] for c in chapters]==expected
+
+    primer,tasks=read('chapters/00.md').split('\n## 经典课后题\n')
+    basics=re.findall(r'^### (\S+) ',primer,re.M)
+    assert basics==[f'0.{u}.{i}' for u in range(1,6) for i in (1,2)]
+    exercises(tasks,10,'数学基础')
+    exercises(read('source/board.md'),3,'白板题')
+
+    sections={'0':basics}
+    names=set()
+    keys=set()
+    for c in chapters:
+        n=c['n']
+        prefix=n[1:] if n.startswith('R') else n
+        assert c['num']==prefix.zfill(2) and c['base'] in basics,n
+        stem='core'+c['num'] if n.startswith('R') else n
+        names.add(stem)
+        raw=read(f'chapters/{stem}.md')
+        assert re.findall(r'^## (.+)$',raw,re.M)==['实战复盘','动手实现','变式练习','面试追问'],n
+        lessons,job,code,extra,mock=re.split(r'^## .+$',raw,flags=re.M)
+        assert job.strip() and mock.strip(),n
+        ids=re.findall(r'^### (\S+) ',lessons,re.M)
+        assert ids==[f'{prefix}.{j}' for j in range(1,6)],(n,ids)
+        sections[n]=ids
+        exercises(extra,2,n)
+        assert len(c['quiz'])==3,n
+        for q in c['quiz']:
+            assert q['key'] not in keys and q['q'].strip() and q['ex'].strip(),n
+            keys.add(q['key'])
+            assert len(set(q['opts']))==len(q['opts'])==3 and q['correct'] in range(3),n
+        program=f'examples/{stem}.py'
+        script,=re.findall(r'^`{3}python\s*\n(.*?)\n`{3}$',code,re.M|re.S)
+        assert read(program)==script.strip()+'\n' and re.search(r'^\s*assert ',script,re.M),program
         run(work,program)
-    print('28 个章节示例全部通过')
+
+    for folder,pattern,stems in [('examples','*.py',names),('chapters','*.md',names|{'00'})]:
+        found={p.stem for p in (root/folder).glob(pattern)}
+        assert found==stems,(folder,sorted(found^stems))
+    links=re.findall(r'\]\(([^)]+)\.md\)',primer)
+    assert links and set(links)<=names,links
+    current={item for ids in sections.values() for item in ids}
+    assert len(sections)==14 and len(current)==75
+    route=read('source/first.md')
+    assert re.findall(r'\]\(#ch(R\d+)\)',route)==expected[:8]
+    for page in (root/'source').glob('*.md'):
+        text=read(page)
+        for ref in re.findall(r'\]\(#ch([^)]+)\)',text):
+            assert ref in sections,(page,ref)
+        for ref in re.findall(r'\]\(#s([MTD]?\d[^)]*)\)',text):
+            assert ref in current,(page,ref)
+    print('14 章、75 个小节、39 道诊断、36 道章节练习、3 道白板题、13 份 Python 示例通过')
+
+    # 旧版每章有三个单元、每单元两节。每个位置都必须有可用的新去向。
+    legacy=json.loads(read('source/legacy.json'))
+    assert set(legacy)=={str(n) for n in range(1,29)}
+    special={'4':'board4','5':'board5','6':'board6','24':'audit'}
+    for old,target in legacy.items():
+        if old in special:
+            assert target==special[old],old
+            continue
+        n,mapping=target
+        assert n in expected and re.fullmatch(r'[1-5]{6}',mapping),(old,target)
+    assert read('source/audit.md').strip()
+    for c in chapters:
+        for q in c['quiz']:
+            old,position=q['key'].split('-')
+            assert position in ('0','1','2') and legacy[old][0]==c['n'],q['key']
+    print('旧版 28 章、168 个小节的迁移目标完整')
+
+def validate(work):
+    check_book(work)
     file='projects/audit/参考实现.py'
     assert '4.9200' in run(work,file)
     assert '1.0000' in run(work,file,'--window','1')
@@ -40,6 +120,17 @@ def validate(work):
         for line in report.splitlines():
             if line.strip():
                 assert line in reference,(name,line)
+    run(work,'projects/A.py','--check')
+    run(work,'projects/A.py','--dev')
+    dev=work/'results_A_dev'
+    assert not (dev/'decision.md').exists()
+    assert max(int(r['day']) for r in table(dev/'market.csv'))==319
+    assert max(int(r['exit']) for r in table(dev/'daily_ic.csv'))==319
+    for name in ['ledger.csv','positions.csv']:
+        assert table(dev/name)==[r for r in table(work/'results_A'/name) if r['split']=='dev']
+    first,*_,last=[r for r in table(dev/'ledger.csv') if r['rule']=='sector']
+    assert round(float(first['end_nav']),2)==984243.34
+    assert round(float(last['end_cash']),2)==997957.33
     led=table(work/'results_A/ledger.csv')
     out=[r for r in led if r['split']=='test' and r['rule']=='sector']
     assert len(out)==63 and round(statistics.mean(float(r['net_bp']) for r in out),2)==-14.55
@@ -60,29 +151,6 @@ def validate(work):
             assert math.isclose(float(r['bp_per_trade'])*float(r['coverage']),
                                 float(r['bp_per_opportunity']),abs_tol=1e-8)
     print('模拟周报、A 行业敞口与交易费用、B 库存与现金、C 覆盖率与净损益通过')
-    catalog=json.loads((root/'source/outline.json').read_text(encoding='utf-8'))
-    chapters=[c for p in catalog for c in p["chs"]]
-    assert [c["n"] for c in chapters]==list(range(1,29))
-    rows=[r for c in chapters for u in c["units"] for r in u["rows"]]
-    old_ids={f'{n}.{u}.{r}' for n in range(1,29) for u in range(1,4) for r in (1,2)}
-    current=[r["id"] for r in rows]
-    aliases=[a for r in rows for a in r.get('merged',[])]
-    assert len(current)==len(set(current)) and len(aliases)==len(set(aliases))
-    assert set(current).isdisjoint(aliases) and set(current+aliases)==old_ids
-    assert all(a.rsplit('.',1)[0]==r["id"].rsplit('.',1)[0] for r in rows for a in r.get("merged",[]))
-    for c in chapters:
-        ids=re.findall(r'^### (\d+\.\d+\.\d+) ',(root/f'chapters/{c["num"]}.md').read_text(encoding='utf-8'),re.M)
-        assert ids==[r['id'] for u in c["units"] for r in u["rows"]]
-    primer=(root/'chapters/00.md').read_text(encoding='utf-8')
-    current+=re.findall(r'^### (0\.\d\.\d) ',primer,flags=re.M)
-    assert len(current)==len(set(current))==156
-    assert primer.count('**提示**')==primer.count('**解答**')==10
-    assert all((root/'chapters'/name).is_file() for name in re.findall(r'\]\((\d\d\.md)\)',primer))
-    first=(root/'source/first.md').read_text(encoding='utf-8')
-    stars=[r['id'] for r in rows if r['star']]
-    assert len(stars)==12 and all(f'(#s{i})' in first for i in stars)
-    assert f'{len(current)} 个小节' in (root/'README.md').read_text(encoding='utf-8')
-    print(f'{len(current)} 个小节、{len(aliases)} 个旧小节映射、12 个首轮入口与 10 道基础题完整')
 
 if __name__=='__main__':
     if not __debug__:

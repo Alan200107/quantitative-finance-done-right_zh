@@ -1,6 +1,7 @@
 """项目 A。运行 python3 A.py，在当前工作目录生成 results_A/。
 
-只用标准库，所有价格均为教学模拟。可用 python3 A.py --check 只跑自检。
+只用标准库，所有价格均为教学模拟。先用 python3 A.py --dev 生成开发期账本，
+冻结方案后再跑全程。可用 python3 A.py --check 只跑自检。
 研究顺序为冻结规则、生成面板、按时点打分、独立记账、揭示评估结果。
 """
 import argparse
@@ -24,13 +25,13 @@ DRAWDOWN_LIMIT = 0.15
 N_SHUFFLE = 100
 
 
-def synthetic():
+def synthetic(days=DAYS):
     """固定成分行业，D4 在第 45 日上市，B2 第 340 日收盘价晚到一天。"""
     rng = Random(SEED)
     last = {a: 100.0 for a in ASSETS}
     moves = dict.fromkeys(ASSETS, 0.0)
     rows = []
-    for t in range(DAYS):
+    for t in range(days):
         market = rng.gauss(0, 0.004)
         industry = {s: rng.gauss(0, 0.005) for s in SECTORS}
         for a in ASSETS:
@@ -208,8 +209,8 @@ def interval(values, block=4):
     return means[24], means[974]
 
 
-def dump(name, columns, rows):
-    with (OUT/name).open("w", encoding="utf-8", newline="") as f:
+def dump(folder, name, columns, rows):
+    with (folder/name).open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(columns)
         writer.writerows(rows)
@@ -245,26 +246,32 @@ def checks(rows, p):
     assert weights(fixture, rng=Random(17)) == weights(fixture, rng=Random(17))
 
 
-def main(check_only=False):
+def main(check_only=False, dev_only=False):
     # 参数在揭示测试结果前确定。示范回测不构成真正隔离的外部盲测。
     config = dict(seed=SEED, days=DAYS, version="A01", hold=HOLD, lookback=20,
                   test_start=TEST, last_signal=END, fee_bp=FEE, slippage_bp=SLIP,
                   borrow_bp_day=BORROW, shuffle_runs=N_SHUFFLE, max_drawdown=DRAWDOWN_LIMIT,
                   confidence_blocks=[2, 4, 8], confidence_repeats=1000)
-    rows = synthetic()
+    # 开发模式在首个测试信号日之前截断，不生成该日及以后的行情或标签。
+    folder = Path("results_A_dev") if dev_only else OUT
+    if dev_only:
+        config.update(days=TEST, last_signal=TEST-HOLD-2, dev_only=True)
+    rows = synthetic(config["days"])
     p = panel(rows)
-    checks(rows, p)
+    if not dev_only:
+        checks(rows, p)
     if check_only:
         print("A 自检通过")
         return
-    OUT.mkdir(exist_ok=True)
-    (OUT/"config.json").write_text(json.dumps(config, indent=2)+"\n", encoding="utf-8")
-    dump("market.csv", ["day", "asset", "open", "close", "close_available_day"], rows)
-    dump("daily_ic.csv", ["signal_day", "entry", "exit", "split", "n", "excluded",
+    folder.mkdir(exist_ok=True)
+    (folder/"config.json").write_text(json.dumps(config, indent=2)+"\n", encoding="utf-8")
+    dump(folder, "market.csv", ["day", "asset", "open", "close", "close_available_day"], rows)
+    dump(folder, "daily_ic.csv", ["signal_day", "entry", "exit", "split", "n", "excluded",
                            "rank_ic", "mean_sector_ic", "sector_spread_bp", "global_spread_bp"],
-         [day_report(p, t) for t in range(START, END+1)])
+         [day_report(p, t) for t in range(START, config["last_signal"]+1)])
     ledger_rows, position_rows, results = [], [], {}
-    for split, dates in [("dev", DEV), ("test", OOS)]:
+    phases = [("dev", DEV)] if dev_only else [("dev", DEV), ("test", OOS)]
+    for split, dates in phases:
         for label, neutral, factor in [("sector", True, 1), ("global", False, 1),
                                        ("double", True, 2)]:
             positions = []
@@ -272,10 +279,13 @@ def main(check_only=False):
             results[split, label] = run
             ledger_rows += [[split, label, *r.values()] for r in run]
             position_rows += [[split, label, *row] for row in positions]
-    dump("ledger.csv", ["split", "rule", *results["dev", "sector"][0]], ledger_rows)
-    dump("positions.csv", ["split", "rule", "signal_day", "asset", "score", "entry", "exit",
+    dump(folder, "ledger.csv", ["split", "rule", *results["dev", "sector"][0]], ledger_rows)
+    dump(folder, "positions.csv", ["split", "rule", "signal_day", "asset", "score", "entry", "exit",
                            "weight_before", "target", "old_shares", "new_shares",
                            "traded_cash_signed", "liquidation_shares"], position_rows)
+    if dev_only:
+        print(f"已导出 {len(DEV)} 个开发期持有区间到 {folder}。请先核账并冻结方案。")
+        return
     candidate, base, stress = [results["test", name] for name in ("sector", "global", "double")]
     assert [r["entry"] for r in candidate] == [r["entry"] for r in base]
     net = series(candidate)
@@ -284,7 +294,7 @@ def main(check_only=False):
     for j in range(N_SHUFFLE):
         shuffled = simulate(p, OOS, rng=Random(SEED+2+j))
         null.append((j, mean(series(shuffled)), mean(r["turnover"] for r in shuffled)))
-    dump("shuffle.csv", ["run", "mean_net_bp", "mean_turnover"], null)
+    dump(folder, "shuffle.csv", ["run", "mean_net_bp", "mean_turnover"], null)
     sorted_null = sorted(row[1] for row in null)
     def fmt(v, k=4):
         lo, hi = interval(v, k)
@@ -336,5 +346,8 @@ def main(check_only=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="仅运行内置测试")
-    main(parser.parse_args().check)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dev", action="store_true", help="仅生成开发期数据，写入 results_A_dev/")
+    mode.add_argument("--check", action="store_true", help="仅运行内置测试")
+    args = parser.parse_args()
+    main(check_only=args.check, dev_only=args.dev)

@@ -1,4 +1,4 @@
-"""第 11 章试做参考。在本目录运行 python3 参考实现.py，或加 --window 1。"""
+"""第 4 章试做参考。在本目录运行 python3 参考实现.py，或加 --window 1。"""
 import argparse
 import csv
 import math
