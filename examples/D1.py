@@ -1,16 +1,18 @@
+from fractions import Fraction
 from math import isclose
 
 def price(xu, xd, s=100, up=120, down=90, R=1):
+    xu, xd, s, up, down, R = (Fraction(str(v)) for v in (xu, xd, s, up, down, R))
     if not (R > 0 and down < s*R < up):
         raise ValueError("检查现价、终价和利率")
     delta = (xu-xd)/(up-down)
     cash = (xd-delta*down)/R
     value = s*delta + cash
     q = (s*R-down)/(up-down)
-    assert isclose(value, (q*xu+(1-q)*xd)/R, abs_tol=1e-10)
+    assert value == (q*xu+(1-q)*xd)/R
     for stock, payoff in [(up, xu), (down, xd)]:
-        assert isclose(delta*stock+R*cash, payoff, abs_tol=1e-10)
-    return value, delta, cash
+        assert delta*stock+R*cash == payoff
+    return float(value), float(delta), float(cash)
 
 c, d, b = price(20, 0)
 assert isclose(9-c, 7/3) and isclose(d*100+b, 20/3)

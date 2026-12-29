@@ -40,6 +40,11 @@ def short_test(work):
     print("通过 · 日期配对、行序、开发期隔离、六个坏输入")
     compare("行业内风险", work.risk(mixed, "sector"), (1.5, 0.10))
     compare("全市场风险", work.risk(mixed, "global"), (2, 0.20))
+    for end in (84.99, 85, 85.01):
+        sample = [row("sector", 6, (end-100)*100, 2, 100, end)]
+        _, loss = work.risk(sample, "sector")
+        if (loss > 0.15) != (end < 85):
+            raise AssertionError(f"100 跌到 {end}，检查 15% 回撤上限和浮点舍入")
     print("通过 · 两套换手与回撤，含首期亏损")
 
 

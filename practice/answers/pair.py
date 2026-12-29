@@ -1,4 +1,5 @@
 """A01 核账参考。用 python practice/check_pair.py --reference 验算。"""
+from decimal import Decimal
 from statistics import mean
 
 
@@ -34,5 +35,6 @@ def risk(rows, rule):
     worst = 0.0
     for row in run:
         peak = max(peak, row["end_nav"])
-        worst = max(worst, 1 - row["end_nav"] / peak)
+        loss = 1 - Decimal(str(row["end_nav"])) / Decimal(str(peak))
+        worst = max(worst, float(loss))
     return mean(r["turnover"] for r in run), worst

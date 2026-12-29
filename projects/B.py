@@ -57,8 +57,10 @@ def quote(policy, mid, inventory):
 
 def probability(informed, distance):
     """人为指定的成交曲线。报价越远，普通客户流失得越快。"""
-    base, slope = (0.9, 80) if informed else (0.15, 20)
-    return min(1.0, max(0.0, base*(1-(distance-10)/slope)))
+    # 10 厘处的接受率分别为 9/10 和 3/20。整数厘先算分子，最后只除一次。
+    num, den, slope = (9, 10, 80) if informed else (3, 20, 20)
+    prob = num*(slope+10-distance)/(den*slope)
+    return min(1.0, max(0.0, prob))
 
 
 def replay(events, policy, fee=FEE):
@@ -67,6 +69,10 @@ def replay(events, policy, fee=FEE):
     mid = START
     ledger = []
     for e in events:
+        if ledger and e.event <= ledger[-1]["event"]:
+            raise ValueError("事件号须严格递增，同一事件不能重复记账")
+        if e.side not in (-1, 1) or not (0 <= e.type_u <= 1 and 0 <= e.fill_u <= 1):
+            raise ValueError("客户方向须为 ±1，抽样值须在 [0, 1] 内")
         bid, ask = quote(policy, mid, inventory)
         # 当前报价已冻结，才揭示客户方向、成交与下一刻中间价。
         informed = e.type_u < INFORMED_RATE
@@ -97,7 +103,7 @@ def replay(events, policy, fee=FEE):
         drawdown = max(drawdown, peak-equity)
         ledger.append(dict(scenario="base", policy=policy.name, event=e.event,
                            mid=mid, bid=bid, ask=ask, side=e.side, informed=int(informed),
-                           p_fill=round(prob, 6), dq=dq, fill_price=price if executed else None,
+                           p_fill=prob, dq=dq, fill_price=price if executed else None,
                            fee=cost, mid_after=next_mid, inventory=inventory, cash=cash,
                            carry=holding_pnl, markout=fill_pnl, equity=equity))
         mid = next_mid

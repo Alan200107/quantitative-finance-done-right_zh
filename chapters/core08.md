@@ -86,6 +86,7 @@ $$
 **先测第一期就亏损的情况。** 从 100 跌到 80，再回到 90。漏掉初始净值会把 20% 回撤报成零。再试连续三期都涨 10%。收益相同，夏普无定义。下例假定各期等长、无外部资金流、无风险收益为零。样本不足两期或波动小到无法与浮点舍入区分时，保留回撤，夏普返回 `None`。
 
 ```python
+from decimal import Decimal
 from math import isclose, isfinite, ulp
 from statistics import mean, stdev
 
@@ -105,7 +106,9 @@ def report(nav):
     peak, worst = nav[0], 0
     for x in nav[1:]:
         peak = max(peak, x)
-        worst = max(worst, 1-x/peak)
+        # 按十进制净值计算，100 跌到 85 恰好触线，未超过 15%。
+        loss = 1 - Decimal(str(x)) / Decimal(str(peak))
+        worst = max(worst, float(loss))
     if len(returns) < 2:
         return worst, None
     sd = stdev(returns)

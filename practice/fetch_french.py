@@ -25,14 +25,18 @@ def parse(blob, industry):
             raise ValueError("数据源尺寸异常")
         lines = archive.read(member).decode("utf-8-sig").splitlines()
     header = ["cnsmr", "manuf", "hitec", "hlth", "other"] if industry else ["mkt-rf", "smb", "hml", "rf"]
-    start = 0
+    records = csv.reader(lines)
     if industry:
-        start = next(i for i, line in enumerate(lines)
-                     if "average value weighted returns -- monthly" in line.lower())
-    records = csv.reader(lines[start:])
+        title = "average value weighted returns -- monthly"
+        if not any(len(row) == 1 and row[0].strip().lower() == title for row in records):
+            raise ValueError("找不到市值加权月表")
     for row in records:
-        if row and [x.strip().lower() for x in row[1:]] == header:
+        if not any(x.strip() for x in row):
+            continue
+        if [x.strip().lower() for x in row[1:]] == header:
             break
+        if industry:  # 等权表列名相同，不能越过当前表头继续找。
+            raise ValueError("市值加权月表列名异常")
     else:
         raise ValueError("找不到月表列名")
     result = {}

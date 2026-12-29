@@ -8,6 +8,7 @@ import argparse
 import csv
 import json
 import math
+from decimal import Decimal
 from pathlib import Path
 from random import Random
 from statistics import mean
@@ -196,7 +197,9 @@ def drawdown(rows):
     peak, worst = rows[0]["initial_nav"], 0
     for row in rows:
         peak = max(peak, row["end_nav"])
-        worst = max(worst, 1-row["end_nav"]/peak)
+        # 按账本十进制金额算回撤，避免 1-85/100 被判为超过 15%。
+        loss = 1 - Decimal(str(row["end_nav"])) / Decimal(str(peak))
+        worst = max(worst, float(loss))
     return worst
 
 

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from math import isclose, isfinite, ulp
 from statistics import mean, stdev
 
@@ -17,7 +18,9 @@ def report(nav):
     peak, worst = nav[0], 0
     for x in nav[1:]:
         peak = max(peak, x)
-        worst = max(worst, 1-x/peak)
+        # 按十进制净值计算，100 跌到 85 恰好触线，未超过 15%。
+        loss = 1 - Decimal(str(x)) / Decimal(str(peak))
+        worst = max(worst, float(loss))
     if len(returns) < 2:
         return worst, None
     sd = stdev(returns)

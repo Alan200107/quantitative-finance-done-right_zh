@@ -83,7 +83,8 @@ def monthly_data(folder):
             archive.writestr("sample.csv", body)
     industry = ("Average Value Weighted Returns -- Monthly\n,Cnsmr,Manuf,HiTec,Hlth,Other\n"
                 + "".join(f"{month},1,0,2,1,1\n" for month in months)
-                + "\nAverage Equal Weighted Returns -- Monthly\n,Cnsmr,Manuf,HiTec,Hlth,Other\n201001,1,0,9,1,1\n")
+                + "\nAverage Equal Weighted Returns -- Monthly\n,Cnsmr,Manuf,HiTec,Hlth,Other\n"
+                + "".join(f"{month},1,0,9,1,1\n" for month in months))
     factors = ",Mkt-RF,SMB,HML,RF\n" + "".join(f"{month},3,-1,4,0.1\n" for month in months)
     key = "5_Industry_Portfolios_CSV.zip"
     make_zip(key, industry)
@@ -97,13 +98,14 @@ def monthly_data(folder):
     assert rows[1] == ["2010-01", "0.02", "0.001", "0.03", "-0.01", "0.04"]
     meta = json.loads(output.with_name("sources.json").read_text())
     assert meta["csv_sha256"] == hashlib.sha256(raw).hexdigest()
-    for bad in (industry.replace("201002", "201001"), industry.replace("201002", "200912"),
+    for bad in (industry.replace("HiTec", "Tech", 1), industry.replace("Value", "Equal", 1),
+                industry.replace("201002", "201001"), industry.replace("201002", "200912"),
                 industry.replace("2,1,1\n", "-99.99,1,1\n", 1)):
         make_zip(key, bad)
         r = subprocess.run([sys.executable, "practice/fetch_french.py", "--local", "."],
                            cwd=folder, text=True, capture_output=True, timeout=10)
         assert r.returncode and "ValueError" in r.stderr and output.read_bytes() == raw
-    print("离线月表取数、单位、校验值与拒绝重复月、缺月、缺失值通过")
+    print("离线月表取数、单位、校验值与拒绝错表、重复月、缺月、缺失值通过")
 
 
 def check_starters(student, reference, screen):

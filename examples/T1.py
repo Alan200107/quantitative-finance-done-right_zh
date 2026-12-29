@@ -1,8 +1,10 @@
-from math import exp, factorial, isclose
+from math import exp, isclose, isfinite, lgamma, log
 
 book = [(10002, 1, 400), (10001, 2, 120), (10001, 3, 80)]
 
 def buy(qty, limit):
+    if not isinstance(qty, int) or qty < 0:
+        raise ValueError("股数须为非负整数")
     left, paid, fills = qty, 0, []
     for price, seq, depth in sorted(book):
         if not left or price > limit:
@@ -16,7 +18,24 @@ def buy(qty, limit):
 
 def probability(ahead, rate=2, seconds=1):
     mu = rate*seconds
-    return 1-exp(-mu)*sum(mu**k/factorial(k) for k in range(ahead+1))
+    if not isinstance(ahead, int) or ahead < 0 or min(rate, seconds) < 0 or not isfinite(mu):
+        raise ValueError("前方份数须为非负整数，到达强度和时长须非负且有限")
+    if mu == 0:
+        return 0.0
+    # log(k!) = lgamma(k+1)，避免直接计算大次幂与阶乘。
+    right = ahead+1 >= mu
+    k = ahead+1 if right else ahead
+    term = exp(k*log(mu) - mu - lgamma(k+1))
+    total = 0.0
+    while total + term > total:
+        total += term
+        if right:
+            k += 1
+            term *= mu/k
+        else:
+            term *= k/mu
+            k -= 1
+    return total if right else 1-total
 
 assert buy(150, 10002)[2] == [(2, 120), (3, 30)]
 assert buy(300, 10001)[:2] == (2000200, 100)

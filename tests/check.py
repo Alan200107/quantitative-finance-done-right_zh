@@ -145,6 +145,13 @@ def check_book(work):
             assert position in ('0','1','2') and legacy[old][0]==c['n'],q['key']
     print('旧版 28 章、168 个小节的迁移目标完整')
 
+def reject(fn, *args):
+    try:
+        fn(*args)
+    except ValueError:
+        return
+    raise AssertionError((fn.__name__, args))
+
 def research_checks(work):
     """用手造短表查窗口、排名、分母与选型。无需读取任何留出数据。"""
     with redirect_stdout(StringIO()):
@@ -162,12 +169,6 @@ def research_checks(work):
     assert chosen == 'all' and split['predict'](y, known, chosen) == 86/114
     assert split['predict'](y, known, 20) == 1
 
-    def reject(fn, *args):
-        try:
-            fn(*args)
-        except ValueError:
-            return
-        raise AssertionError((fn.__name__, args))
     for rank in (cross['ic'], run_path(str(root/'projects/A.py'))['rank_ic']):
         assert rank([], []) is None and rank([1, 1], [1, 2]) is None
         assert math.isclose(rank([1, 1, 3], [1, 2, 3]), math.sqrt(.75))
@@ -273,10 +274,51 @@ def math_checks():
             assert [a[:2] for a in alerts] == ([(1016, 1012)] if trigger else [])
     print('重叠区间、入场与预测时点、仓位上限、零波动、Brier、覆盖率及 28 组停机边界通过')
 
+def application_checks():
+    """手造报价和短账本，不生成行情或读取留出期。"""
+    with redirect_stdout(StringIO()):
+        price = run_path(str(root/'examples/D1.py'))['price']
+        queue = run_path(str(root/'examples/T1.py'))
+        report = run_path(str(root/'examples/core08.py'))['report']
+    # 两个十进制边界都必须拒绝，向内一小步仍可复制。
+    reject(price, 20, 10, 100, 120, 110, 1.1)
+    reject(price, 13, 0, 100, 113, 90, 1.13)
+    for r in (1.10000001, 1.12999999):
+        assert math.isclose(price(13, 10, 100, 113, 110, r)[0], 100-100/r)
+    prob = queue['probability']
+    reject(queue['buy'], -1, 10002)
+    reject(prob, -1)
+    reject(prob, 2, -1)
+    assert prob(2, 2, 0) == 0
+    # 独立对照 scipy.stats.poisson.sf，示例本身只用标准库。
+    for n, mu, expected in [(0, 1e-18, 1e-18), (10, .14, 8.92366718612136e-18),
+                            (745, 745, .490257594868945)]:
+        assert math.isclose(prob(n, mu), expected, rel_tol=1e-11)
+    a = run_path(str(root/'projects/A.py'))
+    for peak, at in [(100, 85), (1, .85), (100.2, 85.17), (1e6, 850000)]:
+        for end in (at-.01, at, at+.01):
+            dd = a['drawdown']([dict(initial_nav=peak, end_nav=end)])
+            assert dd == report([peak, end])[0]
+            assert (dd > a['DRAWDOWN_LIMIT']) == (end < at)
+
+    b = run_path(str(root/'projects/B.py'))
+    event, replay, skew = b['Event'], b['replay'], b['POLICIES'][2]
+    # 四股多头，每股赚 10 至 13 厘，扣费后共 42 厘。第五笔只差一个浮点间距。
+    long = [event(i, -1, .8, 0) for i in range(1, 5)]
+    for u, dq, net in [(.945, 0, 158), (math.nextafter(.945, 0), -1, 134)]:
+        result, rows = replay(long+[event(5, 1, 0, u)], skew)
+        assert rows[4]['p_fill'] == .945 and rows[4]['dq'] == dq
+        assert rows[-1]['inventory'] == 0 and rows[-1]['cash'] == result['net'] == net
+    reject(replay, long+long[-1:], skew)
+    reject(replay, [event(1, 0, .1, 0)], skew)
+    reject(replay, [event(1, 1, .1, -.1)], skew)
+    print('期权双边界、排队尾概率、回撤触线、逐笔成交及清仓通过')
+
 def validate(work):
     check_book(work)
     research_checks(work)
     math_checks()
+    application_checks()
     file='examples/core04.py'
     assert '4.9200' in run(work,file)
     assert '1.0000' in run(work,file,'--window','1')
