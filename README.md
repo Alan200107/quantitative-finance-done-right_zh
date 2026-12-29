@@ -2,6 +2,10 @@
 
 一本面向量化研究、量化机器学习与交易岗位的中文教材。全书 29 章、178 个小节。[第 0 章 · 数学基础](chapters/00.md) 附 10 道经典课后题。其余 7 篇、28 章配有 84 道诊断题、56 道带提示和解答的变式练习、28 个交互实验、28 份 Python 示例和 3 个完整模拟项目。
 
+**[在线阅读《Quant 求职实战》](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[第 0 章 · 数学基础](https://alan200107.github.io/quantitative-finance-done-right_zh/#ch0)　·　[12 周学习安排](https://alan200107.github.io/quantitative-finance-done-right_zh/#weeks)
+
+用手机浏览器打开后，可以把首页添加到主屏幕。下次用同一浏览器打开，点「继续学习」回到上次打开的章节。
+
 **[下载单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)**，保存后用现代浏览器打开。正文、公式、实验、数据与参考程序都在文件里，阅读时无需联网。也可以直接在下方按章阅读 Markdown。
 
 ## 先试一份工作
