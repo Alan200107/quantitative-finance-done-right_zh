@@ -61,14 +61,28 @@ def validate(work):
                                 float(r['bp_per_opportunity']),abs_tol=1e-8)
     print('模拟周报、A 行业敞口与交易费用、B 库存与现金、C 覆盖率与净损益通过')
     catalog=json.loads((root/'source/outline.json').read_text(encoding='utf-8'))
-    ids=[r['id'] for p in catalog for c in p['chs'] for u in c['units'] for r in u['rows']]
-    assert len(ids)==len(set(ids))==168
+    chapters=[c for p in catalog for c in p["chs"]]
+    assert [c["n"] for c in chapters]==list(range(1,29))
+    rows=[r for c in chapters for u in c["units"] for r in u["rows"]]
+    old_ids={f'{n}.{u}.{r}' for n in range(1,29) for u in range(1,4) for r in (1,2)}
+    current=[r["id"] for r in rows]
+    aliases=[a for r in rows for a in r.get('merged',[])]
+    assert len(current)==len(set(current)) and len(aliases)==len(set(aliases))
+    assert set(current).isdisjoint(aliases) and set(current+aliases)==old_ids
+    assert all(a.rsplit('.',1)[0]==r["id"].rsplit('.',1)[0] for r in rows for a in r.get("merged",[]))
+    for c in chapters:
+        ids=re.findall(r'^### (\d+\.\d+\.\d+) ',(root/f'chapters/{c["num"]}.md').read_text(encoding='utf-8'),re.M)
+        assert ids==[r['id'] for u in c["units"] for r in u["rows"]]
     primer=(root/'chapters/00.md').read_text(encoding='utf-8')
-    ids+=re.findall(r'^### (0\.\d\.\d) ',primer,flags=re.M)
-    assert len(ids)==len(set(ids))==178
+    current+=re.findall(r'^### (0\.\d\.\d) ',primer,flags=re.M)
+    assert len(current)==len(set(current))==156
     assert primer.count('**提示**')==primer.count('**解答**')==10
     assert all((root/'chapters'/name).is_file() for name in re.findall(r'\]\((\d\d\.md)\)',primer))
-    print('178 个小节编号唯一，第 0 章链接与 10 道课后题完整')
+    first=(root/'source/first.md').read_text(encoding='utf-8')
+    stars=[r['id'] for r in rows if r['star']]
+    assert len(stars)==12 and all(f'(#s{i})' in first for i in stars)
+    assert f'{len(current)} 个小节' in (root/'README.md').read_text(encoding='utf-8')
+    print(f'{len(current)} 个小节、{len(aliases)} 个旧小节映射、12 个首轮入口与 10 道基础题完整')
 
 if __name__=='__main__':
     if not __debug__:

@@ -9,6 +9,16 @@ const storageKey='quantzh.reader.1', day=86400000;
 const empty=()=>({done:{},pins:{},answers:{},notes:{},due:{},last:1,dark:matchMedia('(prefers-color-scheme: dark)').matches});
 let state=empty(), offline=false, timer;
 try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{offline=true}
+// Preserve old links and saved progress when two neighboring lessons become one.
+const moved=new Map([['#reverse','#s13.2.2']]);
+for(const r of lessons)for(const old of r.merged||[]){
+ moved.set('#s'+old,'#s'+r.id);
+ for(const field of ['done','pins']){
+  if(state[field][old])state[field][r.id]=true;
+  delete state[field][old];
+ }
+}
+if(moved.has(state.started))state.started=moved.get(state.started);
 function message(s){$('#flash').textContent=s;$('#flash').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#flash').classList.remove('show'),2500)}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{offline=true;message('本次记录仅在当前页面有效，请导出笔记。')}}
 function theme(){document.documentElement.classList.toggle('dark',!!state.dark)}
@@ -18,7 +28,6 @@ const chapterBy=id=>chapters[Number(id)], count=c=>rows(c).filter(r=>state.done[
 const nDone=()=>lessons.filter(r=>state.done[r.id]).length;
 const byId=id=>lessons.find(s=>s.id===id);
 const first=c=>rows(c).find(r=>r.star);
-const destination=c=>'#ch'+c.n;
 function href(h,t,cl=''){return `<a href="${h}" class="${cl}">${t}</a>`}
 function head(k,t,p=''){return `<p class="kicker">${k}</p><h1>${t}</h1>${p?`<p class="deck">${p}</p>`:''}`}
 function download(f,b64,t){return `<a class="download" download="${f}" href="data:application/octet-stream;base64,${b64}">↓　${t}</a>`}
@@ -32,10 +41,10 @@ function rail(active=''){
 }
 function home(){
  const last=chapterBy(state.last)||chapters[0], has=!!state.started;
- const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','以 28 个岗位任务串起概率、统计、建模与交易。先做判断，随后推导、写代码，给出能让同事复核的结论。')}<div class="actions">${href(has?state.started:'#ch0',has?'继续学习 · 第 '+last.num+' 章　→':'从第 0 章开始　→','solid')+href('#routes','按岗位选择路线','outline')}</div></div>
+ const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？从一笔成交开始，学会核对损益、检验信号和评估模型。')}<div class="actions">${href(has?state.started:'#ch0',has?'继续学习 · 第 '+last.num+' 章　→':'从第 0 章开始　→','solid')+href('#routes','按岗位选择路线','outline')}</div></div>
  <a class="teaser" href="#sample"><div class="flex"><small>实战试做　/　45 分钟</small><span>↗</span></div><div class="tiles" aria-hidden="true">${Array.from({length:21},(_,i)=>{let row=Math.floor(i/7),col=i%7;return '<i class="'+(col===3?'mid':col>=row&&col<row+5?'yes':'')+'"></i>'}).join('')}</div><b>100 个五日窗口，<br>真有 100 份独立证据吗？</b><small>第 11 章　·　复核一份回测周报</small></a></div>`;
  const opts=['全部章节','首轮必做',...['A','B','C','D'].map(key=>role[key])];
- return `<div class="shell">${rail()}<div class="body">${hero}<div class="flex heading" id="index"><h2>章节目录</h2><span id="tally">共 29 章　·　${lessons.length} 小节</span></div>
+ return `<div class="shell">${rail()}<div class="body">${hero}<div class="flex heading" id="index"><h2>章节目录</h2><span id="tally">共 ${chapters.length} 章　·　${lessons.length} 小节</span></div>
  <div class="filters">${opts.map((s,i)=>`<button data-group="${['all','star','A','B','C','D'][i]}" aria-pressed="${i===0}">${s}</button>`).join('')}</div>
  <section class="part foundation" id="p0">${listItem(foundation)}</section>
  ${parts.map(p=>`<section class="part" id="p${p.id}"><h3><small>第${'一二三四五六七'[p.id-1]}篇</small>${p.title}</h3><p>${p.sub}</p>${p.chs.map(listItem).join('')}</section>`).join('')}</div></div>`;
@@ -46,8 +55,8 @@ function chapterNav(c){
  <hr>${c.n===0?href('#drill0','经典课后题'):href('#lab'+c.n,'数值实验')+href('#code'+c.n,'动手实现')+href('#work'+c.n,'工作交付')+href('#drill'+c.n,'变式练习')+href('#mock'+c.n,'模拟面试')}</aside>`;
 }
 function quiz(c){
- return `<section class="area" id="quiz${c.n}"><h2>章前诊断</h2><p class="aside">先按直觉作答。每题提交后显示推理，错题收进「我的复习」。</p>
- ${c.quiz.map((q,i)=>`<div class="quiz" data-qi="${i}"><b>${i+1}.　${q.q}</b><div class="answers">${q.opts.map((opt,j)=>`<button data-opt="${j}"><span>${'ABC'[j]}</span>${opt}</button>`).join('')}</div><div class="feedback" aria-live="polite"></div></div>`).join('')}<button class="minor" data-retry="${c.n}">重做这三题</button></section>`
+ return `<details class="diagnostic" id="quiz${c.n}"><summary>章前诊断 · 3 题</summary>
+ ${c.quiz.map((q,i)=>`<div class="quiz" data-qi="${i}"><b>${i+1}.　${q.q}</b><div class="answers">${q.opts.map((opt,j)=>`<button data-opt="${j}"><span>${'ABC'[j]}</span>${opt}</button>`).join('')}</div><div class="feedback" aria-live="polite"></div></div>`).join('')}<button class="minor" data-retry="${c.n}">重做这三题</button></details>`
 }
 function feedback(c) {
  $$('.quiz').forEach((el,i)=>{
@@ -65,7 +74,7 @@ function note(c){
 }
 // 每一章按固定小节号回查，改动目录顺序不影响跳转。
 const reviewTopics={
-  1:'0.1.1',2:'0.2.1',3:'0.2.2',4:'0.2.2',5:'0.2.2',6:'0.2.2',7:'0.2.2',
+  1:'0.1.1',2:'0.2.1',3:'0.2.2',4:'0.5.1',5:'0.2.2',6:'0.2.2',7:'0.2.2',
   8:'0.3.1',9:'0.5.1',10:'0.3.2',11:'0.3.2',12:'0.2.1',13:'0.4.1',14:'0.4.2',
   15:'0.1.2',16:'0.3.1',17:'0.2.2',18:'0.2.2',19:'0.3.1',20:'0.5.2',21:'0.1.1',
   22:'0.5.1',23:'0.1.2',24:'0.3.2',25:'0.4.1',26:'0.2.2',27:'0.2.1',28:'0.4.1'
@@ -73,20 +82,24 @@ const reviewTopics={
 function reader(c){
  const n=c.n;
  const base=byId(reviewTopics[n]);
- const projectLink=n===11?href('#sample','去做 45 分钟复核 →'):n===13||n===19?href('#reverse','查看四只股票的完整对照表 →'):href('#project','查看实战项目 →');
+ const projectLink=n===11?href('#sample','复核这份模拟周报 →'):
+  n===13?href('#s19.2.1','用同一张表选股 →'):
+  n===19?href('#A','在项目 A 检验选股信号 →'):
+  n===24?href('#A','对照项目 A 的评审报告 →'):
+  n===25||n===26?href('#C','在项目 C 复核模型 →'):
+  n===27?href('#B','在项目 B 回放订单流 →'):'';
  return `<div class="shell"><div class="navwrap"><button id="chapMenu" aria-expanded="false">本章目录 ＋</button>${chapterNav(c)}</div>
  <article class="body paper" id="ch${n}">${head('第 '+c.num+' 章　/　'+role[c.role],c.title,c.concept)}
- ${n===0?`<div class="text">${c.opening}</div><div class="jump">${c.units.map(u=>href('#s'+u.rows[0].id,u.title)).join('')}${href('#drill0','经典课后题 ↓')}</div>`:`<p class="aside">先修　${c.prev}　·　${href('#s'+base.id,'回看第 0 章 · '+base.title)}</p>${sublinks(c)}
- <div class="task"><small>团队任务</small><p>${c.work}</p><strong>验收要求</strong><p>${c.out}</p></div>
- <div class="opening">${c.q}</div><details><summary>思路提示　·　为什么这个方法适用</summary>${c.why}</details>
+ ${n===0?`<div class="text">${c.opening}</div><div class="jump">${c.units.map(u=>href('#s'+u.rows[0].id,u.title)).join('')}${href('#drill0','经典课后题 ↓')}</div>`:`<p class="aside">回看　${href('#s'+base.id,base.id+' '+base.title)}${c.related?'　·　'+href('#s'+c.related,c.related+' '+byId(c.related).title):''}</p>
+ <div class="opening">${c.q}</div><details><summary>解题思路</summary>${c.why}</details>
  ${quiz(c)}`}
  ${c.units.map((u,i)=>`<section class="unit"><h2><small>${u.id}</small>${u.title}</h2>${u.rows.map(r=>`<section id="s${r.id}" class="topic"><div class="flex"><div class="label">${r.id}　/　${r.tag}${r.star?'　★ 首轮':''}</div><button data-pin="${r.id}">收藏</button></div><h3>${r.question}</h3><div class="text">${r.body}</div><div class="finish"><button data-read="${r.id}">标记已读</button><a href="#ch${n}">章首 ↑</a></div></section>`).join('')}</section>`).join('')}
  ${n===0?'':`<section class="area" id="lab${n}">${labHTML(n)}</section>
  <section class="area" id="code${n}"><h2>动手实现</h2><div class="flex"><small>Python 3　·　标准库</small>${download(c.num+'.py',c.script,'下载代码')}</div><div class="text">${c.code}</div></section>
- <section class="area" id="work${n}"><h2>工作交付</h2><div class="task"><small>复核标准</small><p>${c.out}</p></div>${note(c)}<details><summary>对照结果与交付示范</summary><div class="text">${c.check+c.job}</div></details>${projectLink}</section>`}
+ <section class="area" id="work${n}"><h2>工作交付</h2><div class="task"><small>验收要求</small><p>${c.out}</p></div>${note(c)}<details><summary>查看交付示范</summary><div class="text">${c.job}</div></details>${projectLink}</section>`}
  <section class="area" id="drill${n}"><h2>${n===0?'经典课后题':'变式练习'}</h2>${c.extra.map((p,i)=>`<div class="drill"><h3>${i+1}　${p.title}</h3><div class="text">${p.q}<details><summary>给我提示</summary>${p.hint}</details><details><summary>展开解答</summary>${p.ans}</details></div></div>`).join('')}</section>
- ${n===0?'':`<section class="area" id="mock${n}"><h2>模拟面试</h2><ol><li>用一分钟解释你的结果。哪一个数字最值得同事关注？</li><li>${c.ask}</li><li>用英文复述一次。说出最可能改变判断的条件。</li></ol><details><summary>查看追问解析与英文示范</summary><div class="text">${c.mock}</div></details></section>`}
- <section class="task schedule"><b>下次复习</b><p class="aside">根据掌握程度选择间隔，计划会出现在「我的复习」。</p><div class="filters">${[1,3,7,30].map(x=>`<button data-days="${x}">${x} 天后</button>`).join('')}</div><p id="when"></p></section>
+ ${n===0?'':`<section class="area" id="mock${n}"><h2>模拟面试</h2><p>${c.ask}</p><details><summary>查看追问解析与英文示范</summary><div class="text">${c.mock}</div></details></section>`}
+ <section class="task schedule"><b>下次复习</b><p class="aside">在「我的复习」查看计划。</p><div class="filters">${[1,3,7,30].map(x=>`<button data-days="${x}">${x} 天后</button>`).join('')}</div><p id="when"></p></section>
  <div class="pager">${href(n===0?'#home':'#ch'+(n-1),n===0?'← 目录':'← 上一章')+href('#ch'+n,'章首 ↑')+href(n===28?'#review':'#ch'+(n+1),n===28?'我的复习 →':'下一章 →','solid')}</div>
  </article></div>`
 }
@@ -119,15 +132,15 @@ function guidePage(id,title){
  return `<section class="area" id="${id}"><h2>${title}</h2><div class="text">${guide[id]}</div></section>`
 }
 function routePage(){
- return layout('选择你的学习路线',`<div class="jump">${href('#ch0','第 0 章 · 数学基础')+href('#first','首轮 12 项')+href('#roles','岗位方向')+href('#weeks','12 周安排')+href('#method','每章练法')}</div>`+guidePage('first','首轮 12 项')+guidePage('roles','按目标岗位选读')+guidePage('weeks','12 周交付计划')+guidePage('method','怎样学完一章'),'先完成一项可展示的工作，再按遇到的困难补基础。')
+ return layout('选择你的学习路线',`<div class="jump">${href('#ch0','第 0 章 · 数学基础')+href('#first','首轮 12 项')+href('#roles','岗位方向')+href('#weeks','12 周安排')+href('#method','每章练法')}</div>`+guidePage('first','首轮 12 项')+guidePage('roles','按目标岗位选读')+guidePage('weeks','12 周交付计划')+guidePage('method','怎样学完一章'),'先选一条岗位路线，遇到不熟的公式再回第 0 章。')
 }
 function projectPage(){
  return layout('实战项目',`<p class="deck">先把任务当作独立作业。写下预判和交付标准，完成后再下载参考代码核对。所有结果都基于模拟数据。</p>
- <div class="jump">${href('#sample','45 分钟试做')+href('#A','A · 选股')+href('#B','B · 做市')+href('#C','C · 模型可靠性')+href('#reverse','行业内外对照')}</div>
- ${guidePage('sample','试做 · 复核周报的误差条')}<details id="solution"><summary>核对评审意见、手算与 Python 实现</summary><div class="text">${guide.solution}</div></details>
+ <div class="jump">${href('#sample','45 分钟试做')+href('#A','A · 选股')+href('#B','B · 做市')+href('#C','C · 模型可靠性')}</div>
+ ${guidePage('sample','试做 · 复核周报的误差条')}<details id="solution"><summary>核对评审意见与下载参考程序</summary><div class="text">${guide.solution}</div></details>
  ${['A','B','C'].map((k,i)=>`<section class="area" id="${k}"><h2>${k}　${['复核一条选股信号','回放做市商的订单流','检验模型的可靠性'][i]}</h2><div class="text">${i===0?guide.project:guide[k]}</div>
  <details><summary>查看交付示范与下载代码</summary><div class="text">${guide['result'+k]||''}</div>${download(k+'.py',files[k+'.py'],'下载项目 '+k+' · Python')}</details></section>`).join('')}
- ${guidePage('reverse','从投影到选股 · 四只股票的对照表')}`)
+`)
 }
 function practice(){
  return layout('练习与模拟面试',`<div class="jump">${href('#sample','45 分钟试做')+href('#interview','项目深挖')+href('#review','查看错题')}</div>
@@ -187,12 +200,13 @@ function focusSection(key){
  if(el)el.scrollIntoView({block:'start'});else scrollTo(0,0);
 }
 function navigate(){
+ if(moved.has(location.hash))history.replaceState(history.state,'',moved.get(location.hash));
  let key=location.hash.slice(1)||'home',group='home';
  const match=/^(ch|quiz|code|work|mock|drill|lab|s)(\d+)(?:\.\d+\.\d+)?$/.exec(key);
  chapter=match?chapterBy(match[2]):null;
  if(chapter)group='ch'+chapter.n;
  else if(['first','routes','weeks','method','roles'].includes(key))group='routes';
- else if(['project','sample','solution','reverse','A','B','C'].includes(key))group='project';
+ else if(['project','sample','solution','A','B','C'].includes(key))group='project';
  else if(['practice','interview'].includes(key))group='practice';
  else if(key==='review')group='review';
  if(active!==group||group==='home'||group==='review'){

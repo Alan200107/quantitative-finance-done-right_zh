@@ -66,7 +66,11 @@ async function regression() {
       await p.locator('[download="A.py"]').click();
       assert.equal(fs.readFileSync(await (await before).path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/A.py'),'utf8'));
       await p.goto(url+'#ch1'); await p.locator('#ch1').waitFor();
+      assert.equal(await p.locator('#quiz1[open]').count(),0);
+      await p.locator('#quiz1 summary').click();
+      await p.locator('#quiz1[open]').waitFor();
       await p.locator('#quiz1 [data-opt]').first().click();
+      await p.goto(url+'#quiz1');
       assert(await p.locator('.feedback').first().textContent());
       await p.locator('[data-pin]').first().click();
       await p.locator('[data-read]').first().click();
@@ -74,6 +78,7 @@ async function regression() {
       await p.locator('[data-days="3"]').click();
       await p.reload();await p.waitForSelector('#ch1');
       assert.equal(await p.locator('[data-read]').first().getAttribute('aria-pressed'),'true');
+      await p.locator('#quiz1[open]').waitFor();
       assert.equal(await p.locator('#note').inputValue(),'验收记录 <模拟> & 数字');
       assert(await p.locator('.feedback').first().textContent());
       await p.locator('nav a[href="#review"]').click();
@@ -84,7 +89,7 @@ async function regression() {
       if(width<900){await p.locator('#chapMenu').click();await p.locator('.chapter-toc').waitFor();await p.locator('#chapMenu').click()}
       await p.waitForTimeout(100);await capture('search');
       const stats=await p.evaluate(async()=>{
-        const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','weeks','first','interview','index','sample','solution','reverse','A','B','C']);
+        const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','weeks','first','interview','index','sample','solution','A','B','C']);
         function check(key){
           document.querySelectorAll('details').forEach(e=>e.open=true);
           if(document.documentElement.scrollWidth>innerWidth+2)issues.push([key,'page overflow',document.documentElement.scrollWidth]);
@@ -100,13 +105,16 @@ async function regression() {
           const body=document.querySelector('main').innerText;
           if(/undefined|NaN|@@F|%%FRAG|\\mathrm|\$\$/.test(body))issues.push([key,'token',body.match(/.{0,16}(undefined|NaN|@@F|%%FRAG|\\mathrm|\$\$).{0,16}/)?.[0]]);
         }
-        let count=0,m=0;
+        let count=0,m=0,topics=0;
         function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
         for(const id of ['home','routes','project','practice','review','ch0'])open(id);
+        topics+=document.querySelectorAll('.topic').length;
         for(let i=1;i<=28;i++){
           open('ch'+i);
           if(!document.querySelector('article .aside a[href^="#s0."]'))issues.push([i,'foundation link']);
-          if(document.querySelectorAll('.topic').length!==6||document.querySelectorAll('.quiz').length!==3||document.querySelectorAll('.drill').length!==2)issues.push([i,'content']);
+          const current=document.querySelectorAll('.topic').length;
+          topics+=current;
+          if(current!==document.querySelectorAll('.chapter-toc a[href^="#s"]').length||document.querySelectorAll('.quiz').length!==3||document.querySelectorAll('.drill').length!==2)issues.push([i,'content']);
           const shown=document.querySelector('#code'+i+' pre code').textContent.trim();
           const embedded=new TextDecoder().decode(Uint8Array.from(atob(document.querySelector('#code'+i+' [download]').href.split(',')[1]),c=>c.charCodeAt(0))).trim();
           if(shown!==embedded)issues.push([i,'display code differs']);
@@ -121,7 +129,8 @@ async function regression() {
           document.querySelector('[data-retry]').click();
         }
         for(const id of links)if(!ids.has(id))issues.push(['missing',id]);
-        return {count,m,links:links.size,issues};
+        if(topics!==156||count!==84)issues.push(['totals',topics,count]);
+        return {topics,count,m,links:links.size,issues};
       });
       console.log(width,JSON.stringify(stats).slice(0,1500));
       await p.goto(url+'#lab11');await p.waitForSelector('#lab11');await p.waitForTimeout(150);await capture('lab');
@@ -129,8 +138,35 @@ async function regression() {
       await p.goto(url+'#s1.1.1');await p.waitForSelector('#ch1');await p.waitForTimeout(130);await capture('math');
       await p.locator('#theme').click();await capture('dark');
       await p.goto(url+'#sample');await p.waitForSelector('#sample');
+      await p.locator('#solution summary').click();await capture('audit');
       const [out]=await Promise.all([p.waitForEvent('download'),p.locator('[download="daily_pnl.csv"]').click()]);
       assert.equal(fs.readFileSync(await out.path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/audit/daily_pnl.csv'),'utf8'));
+      // Load a pre-edit bookmark, reading marker and draft before testing redirects.
+      await p.evaluate(()=>localStorage.setItem('quantzh.reader.1', JSON.stringify({
+        started:'#s2.1.2',last:2,pins:{'2.1.2':true},done:{'2.1.2':true},notes:{2:'原有笔记'}
+      })));
+      await p.reload();
+      await p.goto(url+'#home');
+      await p.locator('.hero a[href="#s2.1.1"]').click();
+      await p.locator('[data-pin="2.1.1"][aria-pressed=true]').waitFor();
+      assert.equal(await p.locator('[data-read="2.1.1"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await p.locator('#note').inputValue(),'原有笔记');
+      await p.locator('[data-pin="2.1.1"]').click();
+      await p.reload();
+      await p.waitForSelector('[data-pin="2.1.1"][aria-pressed=false]');
+      await p.goto(url+'#reverse');
+      await p.waitForURL('**#s13.2.2');
+      const redirects = await p.evaluate(()=> {
+        const aliases=parts
+          .flatMap(p=>p.chs).flatMap(c=>c.units).flatMap(u=>u.rows)
+          .flatMap(row=>(row.merged||[]).map(old=>['s'+old,'s'+row.id]));
+        for(const [old,now] of aliases){
+          history.replaceState(null,'','#'+old);navigate();
+          if(location.hash!=='#'+now || !document.getElementById(now))throw Error('redirect '+old);
+        }
+        return aliases.length;
+      });
+      assert.equal(redirects,22);
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;
       await context.close();

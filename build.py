@@ -101,16 +101,14 @@ def build():
             main,job,code,extra,mock=sections
             lessons=re.split(r'^### +',main.strip(),flags=re.M)[1:]
             rows=[r for u in ch['units'] for r in u['rows']]
-            assert len(lessons)==len(rows)==6,n
+            assert len(lessons)==len(rows) and all(u["rows"] for u in ch["units"]),n
             for r,lesson in zip(rows,lessons):
                 title,body=lesson.split('\n',1)
                 assert title.startswith(r['id']+' '),(n,title)
                 r['question']=title[len(r['id']):].strip()
                 r['body']=md(body)
-                r['desc']=md(r['desc'])
             ch['q']=md(ch['q'])
             ch['why']=md(ch['why'])
-            ch['check']=md(ch['check'])
             ch['job']=md(job)
             ch['code']=md(code)
             ch['mock']=md(mock)
