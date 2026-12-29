@@ -21,17 +21,26 @@ async function regression() {
       assert.equal(await p.locator('.item').count(),14);
       await p.locator('.hero a[href="#routes"]').click();
       await p.waitForSelector('#hours table');
-      assert.equal(await p.locator('#hours>.text>.scrolltable tbody tr').count(),11);
-      assert.equal(await p.locator('#hours details tbody tr').count(),14);
-      assert.match(await p.locator('#hours').innerText(),/50–76 小时/);
-      assert.equal(await p.locator('#method table tbody tr').count(),4);
+      assert.equal(await p.locator('#hours>.text>.scrolltable tbody tr').count(),16);
+      assert.match(await p.locator('#hours').innerText(),/79 小时/);
+      assert.equal(await p.locator('#method table tbody tr').count(),10);
       assert.equal(await p.locator('#hours').evaluate(el=>el.querySelector('.scrolltable').scrollWidth<=el.clientWidth+1),true);
       await p.goto(url+'#weeks');
       await p.waitForURL('**#hours');
       await p.waitForTimeout(150);await capture('hours');
-      await p.locator('#hours summary').click();
-      await p.locator('#hours summary').evaluate(e=>e.scrollIntoView());
-      await p.waitForTimeout(170);await capture('breakdown');
+      await p.goto(url+'#setup');
+      await p.waitForTimeout(170);await capture('setup');
+      const blank=p.waitForEvent('download');
+      await p.locator('#setup [download]').click();
+      assert.equal((await blank).suggestedFilename(),'quant-blank.zip');
+      await p.locator('#setup a[href="#diagnosis"]').click();
+      await p.locator('#diagnosis a[href="#math7"]').click();
+      await p.waitForURL('**#math7');
+      await p.locator('#math7').waitFor();
+      await p.locator('#math7 a[href="#math10"]').click();
+      await p.waitForURL('**#math10');
+      await p.locator('#math10 a[href="#basics"]').click();
+      await p.locator('#basics').waitFor();
       await p.goto(url+'#method');
       await p.waitForTimeout(200);await capture('method');
       assert.ok(await p.locator('#method .scrolltable,#hours .scrolltable').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1)));
@@ -60,6 +69,23 @@ async function regression() {
       await p.locator('#ch0').waitFor();
       assert.equal(await p.locator('[data-read="0.1.2"]').getAttribute('aria-pressed'),'true');
       assert.equal(await p.locator('.pg progress').getAttribute('max'),'10');
+      await p.locator('.pager a[href="#basics"]').click();
+      await p.locator('#basics').waitFor();
+      assert.equal(await p.locator('#basics details[open]').count(),0);
+      await p.locator('#basics1 [data-draft]').fill('我的预测 <数字> & 理由');
+      await p.locator('#basics1 [data-pin]').click();
+      await p.locator('#basics1 [data-read]').click();
+      await p.locator('#basics1 a[href="#basics2"]').click();
+      await p.waitForURL('**#basics2');
+      await p.reload();
+      assert.equal(await p.locator('#basics1 textarea').inputValue(),'我的预测 <数字> & 理由');
+      assert.equal(await p.locator('#basics1 [data-read]').getAttribute('aria-pressed'),'true');
+      await p.locator('.solution summary').click();
+      assert.equal(await p.locator('.reference[open]').count(),0);
+      await p.locator('.reference summary').click();
+      const ref=p.waitForEvent('download');
+      await p.locator('.reference [download]').click();
+      assert.equal((await ref).suggestedFilename(),'quant-reference.zip');
       await p.locator('.pager a[href="#chR1"]').click();
       await p.locator('#chR1').waitFor();
       await p.locator('#chR1 .aside a[href="#s0.2.2"]').click();
@@ -81,8 +107,8 @@ async function regression() {
       assert.equal((await exportDownload).suggestedFilename(),'Quant-R1.md');
       await p.locator('nav a[href="#project"]').click();
       await p.locator('#A').waitFor();
-      for (const [key,section] of [['A','chM1'],['C','chT1'],['B','chD1']]){
-        assert.equal(await p.locator('#'+key+' a[href="#'+section+'"]').count(),1);
+      for (const [key,section] of [['A','pair'],['C','monitor'],['B','chD1']]){
+        assert.equal(await p.locator('#'+key+'>.jump a[href="#'+section+'"]').count(),1);
       }
       assert.equal(await p.locator('#A details[open]').count(),0);
       await p.locator('#solution summary').click();
@@ -114,6 +140,20 @@ async function regression() {
       await p.locator('#results a').first().click();await p.waitForSelector('.chapter-toc',{state:'attached'});
       if(width<900){await p.locator('#chapMenu').click();await p.locator('.chapter-toc').waitFor();await p.locator('#chapMenu').click()}
       await p.waitForTimeout(100);await capture('search');
+      await p.goto(url+'#panel2');
+      await p.locator('#panel2').waitFor();
+      await p.waitForTimeout(150);await capture('panel');
+      await p.locator('nav a[href="#home"]').click();
+      await p.locator('.hero a[href="#panel2"]').click();
+      await p.waitForURL('**#panel2');
+      await p.locator('#find').click();
+      await p.locator('#keywords').fill('hac_cov');
+      await p.locator('#results a[href="#factors2"]').click();
+      await p.waitForURL('**#factors2');
+      await p.locator('#factors2').waitFor();
+      await p.locator('#factors3 a[href="#data"]').click();
+      await p.waitForURL('**#data');
+      assert.equal(await p.locator('#data a[href^="https://mba.tuck.dartmouth.edu/"]').count(),1);
       const stats=await p.evaluate(async()=>{
         const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','hours','first','interview','index','sample','solution','A','B','C']);
         function check(key){
@@ -133,12 +173,12 @@ async function regression() {
         }
         let count=0,m=0,topics=0;
         function open(key){history.replaceState(null,'','#'+key);navigate();check(key)}
-        for(const id of ['home','routes','project','practice','review','ch0'])open(id);
+        for(const id of ['home','routes','project','practice','review',...Object.keys(guide.steps),'ch0'])open(id);
         topics+=document.querySelectorAll('.topic').length;
         for(const i of parts.flatMap(part=>part.chs.map(c=>c.n))){
-          const ends={R8:'#A',T2:'#B',M2:'#C',D1:'#board'};
+          const ends={R2:'#panel',R8:'#execution',M1:'#train',T2:'#B',M2:'#C',D1:'#board'};
           open('ch'+i);
-          if(!document.querySelector('article .kicker').textContent.includes('约 '+guide.durations[i].join('–')+' 小时'))issues.push([i,'duration']);
+          if(!document.querySelector('article .kicker').textContent.includes('约 '+guide.durations[i]+' 小时'))issues.push([i,'duration']);
           if(ends[i]&&document.querySelector('.pager a:last-child').hash!==ends[i])issues.push([i,'track ending']);
           if(!document.querySelector('article .aside a[href^="#s0."]'))issues.push([i,'foundation link']);
           const current=document.querySelectorAll('.topic').length;
@@ -157,6 +197,12 @@ async function regression() {
           m+=document.querySelectorAll('math').length;
           document.querySelector('[data-retry]').click();
         }
+        for(const c of chapters)for(const r of rows(c)){
+          const key='s'+r.id;
+          history.replaceState(null,'','#'+key);
+          navigate();
+          if(!document.getElementById(key)||location.hash!=='#'+key)issues.push(['bookmark',key]);
+        }
         for(const id of links)if(!ids.has(id))issues.push(['missing',id]);
         if(topics!==75||count!==39)issues.push(['totals',topics,count]);
         return {topics,count,m,links:links.size,issues};
@@ -170,8 +216,26 @@ async function regression() {
       await p.locator('#solution summary').click();await capture('audit');
       const [out]=await Promise.all([p.waitForEvent('download'),p.locator('[download="daily_pnl.csv"]').click()]);
       assert.equal(fs.readFileSync(await out.path(),'utf8'),fs.readFileSync(path.join(__dirname,'../projects/audit/daily_pnl.csv'),'utf8'));
+      const backup=await p.evaluate(()=>{
+        const old=JSON.stringify({started:'#sT2.4',last:'T2',pins:{'T2.4':true},done:{'T2.4':true},
+          notes:{T2:'旧笔记'},due:{T2:456},answers:{'1-0':2}});
+        localStorage.removeItem('quantzh.reader.3');
+        localStorage.setItem('quantzh.reader.2',old);
+        return old;
+      });
+      await p.reload();
+      await p.goto(url+'#home');
+      await p.locator('.hero a[href="#sT2.4"]').click();
+      await p.locator('[data-pin="T2.4"][aria-pressed=true]').waitFor();
+      assert.equal(await p.locator('#note').inputValue(),'旧笔记');
+      await p.locator('#note').fill('新笔记');
+      assert.equal(await p.evaluate(()=>localStorage.getItem('quantzh.reader.2')),backup);
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.3')).notes.T2),'新笔记');
+      await p.goto(url+'#home');
+      await p.locator('.hero').waitFor();
       // Simulate a reader upgrading on the same device. Keep their v1 backup intact.
       await p.evaluate(()=>{
+        localStorage.removeItem('quantzh.reader.3');
         localStorage.removeItem('quantzh.reader.2');
         localStorage.setItem('quantzh.reader.1',JSON.stringify({
           started:'#s2.1.2',last:2,pins:{'2.1.2':true,'4.2.1':true},done:{'2.1.2':true},
@@ -195,7 +259,8 @@ async function regression() {
       await p.locator('[data-export=all]').click();
       const md=fs.readFileSync(await (await report).path(),'utf8');
       assert(md.includes('白板草稿')&&md.includes('评审记录')&&md.includes('第二份笔记'));
-      const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.2')));
+      const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.3')));
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.1')).notes[2]),'原有笔记');
       assert.equal(saved.due.T2,200);
       assert.deepEqual(saved.answers,{'1-0':2});
       await p.goto(url+'#reverse');
@@ -213,6 +278,7 @@ async function regression() {
         return moved.size;
       });
       assert.equal(redirects,28*13+9);
+      console.log(width,redirects,'处旧地址和两代阅读记录通过');
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;
       await context.close();

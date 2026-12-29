@@ -77,29 +77,26 @@ def check_book(work):
     assert links and set(links)<=names,links
     current={item for ids in sections.values() for item in ids}
     assert len(sections)==14 and len(current)==75
-    # 各章和项目从分项分钟数计算。再按读者看到的汇总表交叉核对。
     page=read('index.html')
     _,guide,_=json.JSONDecoder().raw_decode(page.split('const [parts,guide,files]=',1)[1])[0]
     hours=guide['durations']
-    assert set(hours)==set(sections)|{'A','B','C','board','interview'}
-    def subtotal(keys):
-        return [sum(hours[k][i] for k in keys) for i in range(2)]
-    def label(pair):
-        return '–'.join(f'{h:g}' for h in pair)
     summary=read('source/hours.md')
-    budget=[[float(a),float(b)] for a,b in re.findall(
-        r'^\| [^|]+ \| ([\d.]+) \| ([\d.]+) \|$',summary,re.M)]
-    assert len(budget)==10 and all(0<a<=b for a,b in budget)
-    assert budget[1:4]==[hours['0'],subtotal(expected[:8]),subtotal(expected[8:])]
-    assert budget[4:9]==[hours[k] for k in ('A','B','C','board','interview')]
-    total=[sum(col) for col in zip(*budget)]
-    assert total[1]<=80 and [f'{v:g}' for v in total]==re.findall(
-        r'\*\*([\d.]+)\*\*',summary.split('**合计**')[1].splitlines()[0])
+    budget={k:float(a) for k,a in re.findall(r'^\| \[[^]]+\]\(#(\w+)\) \| ([\d.]+) \|',summary,re.M)}
+    assert len(budget)==16 and all(hours[k]==v>0 for k,v in budget.items())
+    assert hours['0']==budget['diagnosis'] and sum(hours[i] for i in expected[:8])==budget['research']
+    assert hours['M1']+hours['M2']==budget['ml']
+    assert hours['A']==hours['pair']+hours['factors']+hours['data']==14.5
+    assert hours['C']==hours['monitor']==7 and hours['train']==3
+    total=sum(budget.values())
+    assert total==79 and total+2.5+sum(hours[i] for i in ('T1','T2','B','D1'))==95
     for path in ('source/hours.md','assets/site.js','assets/template.html','README.md'):
-        assert label(total)+' 小时' in read(path),path
-    for path in ('source/hours.md','assets/site.js','README.md'):
-        assert label(subtotal('ABC'))+' 小时' in read(path),path
-    print('含复习共',label(total),'小时，项目新增',label(subtotal('ABC')),'小时')
+        assert f'{total:g} 小时' in read(path) and '50–76' not in read(path),path
+    steps=guide['steps']
+    assert list(steps)==['basics','panel','execution','pair','factors','train','monitor','coding']
+    for slug,lab in steps.items():
+        assert [u['id'] for u in lab['units']]==[slug+str(i) for i in range(1,4)]
+        assert lab['solution'] and ('reference' in lab)==(slug!='execution')
+    print('主线 79 小时，含选读 95 小时，8 组独立任务 / 24 节')
     route=read('source/first.md')
     assert re.findall(r'\]\(#ch(R\d+)\)',route)==expected[:8]
     for page in (root/'source').glob('*.md'):

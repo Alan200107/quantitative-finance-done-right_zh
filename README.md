@@ -1,39 +1,49 @@
 # Quant 求职实战
 
-**[手机与桌面在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)**　·　[从数学基础开始](https://alan200107.github.io/quantitative-finance-done-right_zh/#ch0)　·　[按岗位查找重点](https://alan200107.github.io/quantitative-finance-done-right_zh/#roles)　·　[全书用时](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours)
+**[在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)** · [学习顺序](https://alan200107.github.io/quantitative-finance-done-right_zh/#first) · [逐项学时](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours) · [环境和空白包](https://alan200107.github.io/quantitative-finance-done-right_zh/#setup) · [数学诊断](https://alan200107.github.io/quantitative-finance-done-right_zh/#diagnosis)
 
-预计 **50–76 小时** 学完。包含[第 0 章数学基础](chapters/00.md)、8 章量化研究、5 章岗位专题，以及全部练习、周报和三个模拟项目。
+面向 Quantitative Researcher 与 Quant ML Researcher。先写下预判，拿空白任务自己实现，再用另一种算法或纸笔验算。最后合上代码，用一分钟讲清楚结论、反例和还缺的证据。教材的答案与 AI 生成参考实现分别折叠。
 
-手机浏览器可以将首页添加到主屏幕。也可以[下载单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)，保存后用现代浏览器离线打开。正文、公式、交互实验、数据与参考代码都在文件里。
+## 主线约 79 小时
 
-## 学完全书需要多久
+按已经会写基本 Python、首次独立做量化研究估算。包括 Python 补习、安装、调试、两份简报、错题和复跑。以下预算未经学员实测。数学需要全面补习或初次学 Python 时，可能超过 80 小时。
 
-按能用 Python 读写表格、学过概率和线性代数、首次接触量化估算。一般进度约 50 小时，需要重读推导和返工时约 76 小时。估计来自[逐章任务分解](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours)，尚无读者计时数据。
-
-| 内容 | 小时 | 怎样算完成 |
+| 必学 | 小时 | 怎样算完成 |
 |---|---:|---|
-| 环境与 14 章 | 32–48 | 含全部例题、推导、39 道诊断、36 道章节练习、13 个实验、13 份代码、章末口述与第 4 章周报 |
-| A 选股 | 6.5–10 | 配对 63 个持有期，用两种基准复核同一结论 |
-| B 做市 | 3–4.5 | 独立算清仓现金，区分限额和报价的影响 |
-| C 模型可靠性 | 2.5–4 | 复算提前暂停漏掉的两笔交易 |
-| 白板、面试、复习与复现 | 6–9.5 | 三道白板题、三轮项目追问、简历、订正和干净目录重跑 |
+| [环境](https://alan200107.github.io/quantitative-finance-done-right_zh/#setup)、[数学诊断](https://alan200107.github.io/quantitative-finance-done-right_zh/#diagnosis)、[Python 补习](https://alan200107.github.io/quantitative-finance-done-right_zh/#basics) | 4.5 | 各 1.5 小时。四道题按错因回查第 0 章，写三段表格处理代码 |
+| [研究 1–8](https://alan200107.github.io/quantitative-finance-done-right_zh/#method) | 28 | 含第 4 章周报、手算、交互实验与章末练习 |
+| [时点面板](https://alan200107.github.io/quantitative-finance-done-right_zh/#panel)与[执行成本](https://alan200107.github.io/quantitative-finance-done-right_zh/#execution) | 4 | 3 小时做财报版本、延迟行情和未来扰动，1 小时算未成交成本 |
+| [A 的模拟账本](https://alan200107.github.io/quantitative-finance-done-right_zh/#pair) | 10 | 按日历对齐 63 期、净差、换手和回撤，做断档反例 |
+| [A 的月度归因](https://alan200107.github.io/quantitative-finance-done-right_zh/#factors) | 4.5 | OLS、HAC 与收益分解 4 小时，[真实月表](https://alan200107.github.io/quantitative-finance-done-right_zh/#data)取数与核对 0.5 小时 |
+| M1、[逐折训练](https://alan200107.github.io/quantitative-finance-done-right_zh/#train)、M2 | 8.5 | 分别 2.5、3、3 小时。控制成本与覆盖率，分开报告开发和留出结果 |
+| [C 的模型监控](https://alan200107.github.io/quantitative-finance-done-right_zh/#monitor) | 7 | 校准、标签成熟、首次可停日、误停和漏报损失 |
+| [白板](https://alan200107.github.io/quantitative-finance-done-right_zh/#board)、[现场编程](https://alan200107.github.io/quantitative-finance-done-right_zh/#coding)、[答辩](https://alan200107.github.io/quantitative-finance-done-right_zh/#interview)、[复现](https://alan200107.github.io/quantitative-finance-done-right_zh/#review) | 12.5 | 分别 1.5、3、3、5 小时，最后在干净目录重跑 |
 
-项目共新增 **12–18.5 小时**。沿用章内的开发期账本、做市成交和模型监控记录，连准备工作约 14.75–23 小时。详见[项目用时明细](https://alan200107.github.io/quantitative-finance-done-right_zh/#method)。读懂模拟程序后，自己实现关键计算并核对数字。若需补学 Python 或从零开发三个模拟器，另计时间。
+**选读另计 16 小时。** 补完[第 0 章](chapters/00.md)另加 2.5 小时，T1 排队 2.75 小时，T2 做市 3 小时，B 回放 4.5 小时，D1 期权 3.25 小时。必学和选读全做约 **95 小时**。同一案例的网页、Markdown 和脚本只学一次。
 
-### 这一版省掉了哪些工作
+## 从空白文件开始
 
-用同一口径回算，[上一版](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/c54d3d83bd5271b52ce23e64c62621de88c5059e)逐项完成约需 **53–81 小时**。下表估算少做一次手算、编程、排错或整理能节省的时间。已经自行合并过旧版练习的读者，节省的时间会更少。
+手机下载或[离线保存单文件 HTML](https://github.com/Alan200107/quantitative-finance-done-right_zh/raw/refs/heads/main/index.html)，读题并写预判。换到电脑后下载一次[空白包](https://alan200107.github.io/quantitative-finance-done-right_zh/#setup)或使用本仓库。Python 练习需另装依赖。解压后从含 `requirements.txt` 的目录运行。
 
-| 原任务 | 现在做什么 | 估计节省（分钟） |
-|---|---|---:|
-| 周报与第 4 章分别手算、写程序 | 共用一份七天小表和同一个程序，写三句评审意见 | 30–60 |
-| 多章重新制表并单独交报告 | 保留计算结果，用同一份记录练口述和项目面试 | 45–75 |
-| A 三套账本、三种分块长度、重复四股手算 | 两套账本、预先固定四期分块。费用翻倍和打乱得分由程序检查 | 60–90 |
-| B 三个场景各跑四种策略 | 同一批事件配对比较四种策略，用另一随机种子的反例检查结论 | 30–45 |
-| C 核对 34 行指标和 6 行校准 | 保留 11 行指标和 2 行校准，集中查验标签何时可用 | 15–30 |
-| **合计** | | **180–300** |
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python practice/check_basics.py
+```
 
-网页、Markdown 与独立 Python 文件中重复的教学内容只学一遍。所有章节和三个项目都计入总量。
+第一次运行会停在待写函数。只改 `practice/` 下对应的同名学生文件，例如 [basics.py](practice/basics.py)。完成后重跑检查器。公开检查器、教学数据和读表工具可以直接用。需要参考时在网页展开相应练习末尾的实现，另解压参考包，避免覆盖自己的文件。
+
+| 任务 | 可复用 | 自己完成 |
+|---|---|---|
+| [面板](practice/panel.md) | A 的开发行情、带时戳的小表 | 严格向后匹配、分组 shift 和滚动窗、泄漏测试 |
+| [A 账本](practice/pair.md) | A 的生成器与分块区间函数 | 按交易日配对、核费、算回撤与基准差，给出是否通过的判断 |
+| [A 归因](practice/factors.md) | [合成月表](practice/factor_data.py)和[取数脚本](practice/fetch_french.py) | 自写矩阵、回归、HAC 协方差及分项归因，用独立实现核对 |
+| [实际训练](practice/train.md) | 模拟机会、折叠日期和打分接口 | 逻辑回归、交互项与浅树逐折重训，同费率评估，先锁定再加 `--test` |
+| [C 监控](practice/monitor.md) | 冻结预报和配对场景 | 按成熟日校准、回放停机、复算损失，说明决策边界 |
+| [现场编程](practice/coding.md) | 函数签名和测试 | 版本选择、滚动均值和多批误停概率 |
+
+[真实数据练习](https://alan200107.github.io/quantitative-finance-done-right_zh/#data)仅使用 [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html) 的美国五行业和三因子月表，在本地做学术式分析。先阅读来源的使用条件。运行 `python practice/fetch_french.py` 生成 2010–2024 年月表与版本记录。请勿再分发数据。网络受限可按说明载入本地 ZIP，或只完成合成样本并明确记录缺项。项目 A 的五日模拟交易与真实行业月度归因分开评估。
 
 ## 先试一份工作
 
@@ -43,7 +53,7 @@
 
 ## 研究主线
 
-每章围绕一项工作，提供手算、Python 示例、可调参数的实验、诊断题、两道变式和面试追问。阅读器统计全书 75 个小节的进度。
+每章围绕一项工作，提供手算、Python 示例、可调参数的实验、诊断题、两道变式和面试追问。阅读器分别记录 75 个正文小节与 24 个实作小节。
 
 | 章节 | 能交给同事复核的结果 | 对应旧章 |
 |---|---|---|
@@ -63,21 +73,21 @@
 | 方向 | 内容与交付 | 对应旧章 |
 |---|---|---|
 | 量化机器学习 | [M1 基准与交互](chapters/M1.md) · [M2 校准与回退](chapters/M2.md) → 项目 C | 14、25 → M1，9、26 → M2 |
-| 交易与做市 | [T1 订单簿与排队](chapters/T1.md) · [T2 成交信息与库存](chapters/T2.md) → 项目 B | 7、21 → T1，2、27 → T2 |
-| 衍生品定价 | [D1 期权复制](chapters/D1.md) → 核对支付表与报价 | 28 |
+| 选读 · 交易与做市 | [T1 订单簿与排队](chapters/T1.md) · [T2 成交信息与库存](chapters/T2.md) → 项目 B | 7、21 → T1，2、27 → T2 |
+| 选读 · 衍生品定价 | [D1 期权复制](chapters/D1.md) → 核对支付表与报价 | 28 |
 
 ## 阅读记录
 
 在同一浏览器中点「继续学习」回到上次阅读位置。按 `/` 或 `⌘ K`、`Ctrl K` 搜索。左右方向键在当前路线中翻章。「我的复习」可以导出错题、收藏、交付草稿与计划。
 
-旧网页版章号与小节书签会转到相应主题。合并章节的笔记按原章号拼接，复习取最早日期，答题记录只迁移新版保留的题目。旧版记录仍保留在原浏览器中。[查阅上一版完整目录与源码](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/997f42dd4ef61527fe839fa41cc741f44638f9f1)。
+当前 75 个正文小节沿用原地址。早期 28 章按[原章号与小节映射](source/legacy.json)自动跳转，每串六位数字依次表示原六节的目标节号。例如 `#s2.1.2` 转至 `#sT2.1`，`#sT2.4` 保持原位。进度首次从 `quantzh.reader.2` 或更早的 `.1` 复制到 `.3`，旧记录不改写。合并章节的笔记按原章号拼接，复习取最早日期，答题记录只迁移新版保留的题目。旧版记录仍保留在原浏览器中。[查阅上一版完整目录与源码](https://github.com/Alan200107/quantitative-finance-done-right_zh/tree/997f42dd4ef61527fe839fa41cc741f44638f9f1)。
 
-## 三个作品集项目
+## 三个项目的基准脚本
 
 | 项目 | 交付与复核 |
 |---|---|
 | [A · 选股信号](projects/A.py) | 从模拟行情重建 20 日动量，比较控制行业前后的排序、净收益与不确定性。复核现金、仓位漂移、费用和负对照。[默认结果](source/resultA.md) |
-| [B · 做市回放](projects/B.py) | 在相同外部事件下比较四种报价方案。检查逆向选择、库存峰值、最终平仓和逐笔现金守恒。[默认结果](source/resultB.md) |
+| [B · 做市回放（选读）](projects/B.py) | 在相同外部事件下比较四种报价方案。检查逆向选择、库存峰值、最终平仓和逐笔现金守恒。[默认结果](source/resultB.md) |
 | [C · 模型可靠性](projects/C.py) | 在独立的模拟面板上做时序切分、特征消融、同覆盖率比较，并在标签成熟后触发回退。[默认结果](source/resultC.md) |
 
 项目与章节示例使用 Python 3.10 及以上版本的标准库。以下命令从仓库根目录执行。项目写入当前目录下的 `results_A`、`results_B`、`results_C`，再次运行会更新同名输出。先自己算一次，再用各自的 `decision.md` 对照。
@@ -91,17 +101,18 @@ python3 projects/C.py        # 在 M1 首次生成，供 M2 与 C 复用
 python3 projects/B.py        # 在 T2 首次生成，供 B 复用
 ```
 
-所有任务和数据均为教学模拟，结果用于演练工作流程，不能据此推断真实市场表现。笔记、进度与复习时间仅在当前浏览器本地保存。浏览器可能限制本地文件的存储，重要记录请及时导出。个人报告不应加入公开仓库。
+上述三个脚本使用模拟数据。C.py 是单次切分基准，四折训练后重拟合的概率不同。读过旧答案后再次运行属于复现。两版结果都无法证明实盘有效。笔记、进度与复习时间仅在当前浏览器本地保存。浏览器可能限制本地文件的存储，重要记录请及时导出。个人报告不应加入公开仓库。
 
 ## 构建和测试
 
-正文位于 `chapters/`，教学结构、题库与项目说明位于 `source/`，页面和实验位于 `assets/`。改正文中的 Python 代码块后重新构建，自动更新 `examples/` 和 `index.html`。公式由 Pandoc 编译为 MathML。开发环境使用 Python 3.14、Pandoc 3.10、Node.js 24。
+独立练习、检查器和参考解位于 `practice/`。正文位于 `chapters/`，教学结构、题库与项目说明位于 `source/`，页面和实验位于 `assets/`。改正文中的 Python 代码块后重新构建，自动更新 `examples/` 和 `index.html`。公式由 Pandoc 编译为 MathML。开发环境使用 Python 3.14、Pandoc 3.10、Node.js 24。
 
 ```sh
 python3 build.py
 python3 build.py --check
 python3 tests/check.py
 node tests/labs.cjs
+.venv/bin/python tests/practice.py  # 从网页解包，检查七组学生入口与参考入口
 ```
 
 可选浏览器测试依赖 Playwright 和 Chromium。已有本地 Chrome 时，可用环境变量 `CHROME_PATH` 指定可执行文件。运行 `node tests/browser.cjs` 以离线检查桌面和手机宽度、全书导航、实验、作答记录和文件下载。

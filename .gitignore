@@ -3,3 +3,7 @@ __pycache__/
 *.py[cod]
 results_*/
 node_modules/
+.venv/
+practice/data/
+practice/answers/data/
+my_work/

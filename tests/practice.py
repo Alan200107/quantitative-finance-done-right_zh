@@ -1,0 +1,145 @@
+"""从 index.html 解出练习包，离线验收空白、填完后的学生文件和独立参考入口。"""
+import ast
+import csv
+import hashlib
+from base64 import b64decode
+from io import BytesIO
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+TASKS = ("basics", "panel", "factors", "pair", "train", "monitor", "coding")
+EXTRA = {
+    "panel": ("--market", "results_A_dev/market.csv"),
+    "pair": ("--ledger", "results_A/ledger.csv"),
+    "train": ("--test",),
+}
+EXPECTED = {
+    "basics": ("点积",), "panel": ("5955",), "factors": ("4/4",),
+    "pair": ("63 期", "-14.55", "+8.24"), "coding": ("4.892%",),
+    "train": ("开发期锁定 tree", "0.18917898", "0.27121419", "-0.26250"),
+    "monitor": ("首次暂停 1016", "稳定误停 54", "检出 956", "窗内漏报 6"),
+}
+
+
+def unpack(encoded, folder, reference):
+    # 严格清单排除本机下载的真实数据、项目输出、缓存、重名文件以及误包的答案。
+    expected = ["requirements.txt", "practice/cases.py", "practice/factor_data.py",
+                "practice/fetch_french.py"]
+    for name in TASKS:
+        expected.extend([f"practice/{name}.py", f"practice/check_{name}.py"])
+        if reference:
+            expected.append(f"practice/answers/{name}.py")
+    with ZipFile(BytesIO(b64decode(encoded, validate=True))) as pack:
+        assert sorted(pack.namelist()) == sorted(expected), pack.namelist()
+        for name in expected:
+            assert pack.read(name) == (ROOT/name).read_bytes(), f"下载包与源码不一致 {name}"
+        pack.extractall(folder)
+    print(folder.name, len(expected), "个文件与源码一致，未打包本地数据")
+
+
+def run(folder, *args, missing=False):
+    # 忽略外部 PYTHONPATH，禁用 .pyc，避免复用仓库代码或替换前的缓存。
+    result = subprocess.run([sys.executable, "-B", "-E", "-s", "-X", "utf8", *args], cwd=folder,
+                            text=True, capture_output=True, timeout=90)
+    detail = f"{args}\n{result.stdout}\n{result.stderr}"
+    if missing:
+        hints = ("NotImplementedError", "待实现", "先实现")
+        assert result.returncode == 1 and any(x in result.stderr for x in hints), detail
+    else:
+        assert result.returncode == 0, detail
+    return result.stdout
+
+
+def fill(student, solution):
+    # 只在临时目录填入同签名函数和依赖，保留空白包的样本、读表和命令入口。
+    code = ast.parse(student.read_bytes())
+    answer = ast.parse(solution.read_bytes())
+    funcs = {n.name: n for n in answer.body if isinstance(n, ast.FunctionDef)}
+    for i, node in enumerate(code.body):
+        if isinstance(node, ast.FunctionDef) and node.name in funcs:
+            correct = funcs.pop(node.name)
+            assert "NotImplementedError" in ast.unparse(node), (student, node.name)
+            assert ast.unparse(node.args) == ast.unparse(correct.args), (student, node.name)
+            code.body[i] = correct
+    assert not funcs, (student, funcs.keys())
+    code.body[:0] = [n for n in answer.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign))]
+    student.write_text(ast.unparse(code), encoding="utf-8")
+
+
+def monthly_data(folder):
+    """用自造的两份压缩表走离线入口。验证月表选择、百分数转换及错误处理。"""
+    months = [f"{y}{m:02}" for y in range(2010, 2025) for m in range(1, 13)]
+    def make_zip(name, body):
+        with ZipFile(folder/name, "w") as archive:
+            archive.writestr("sample.csv", body)
+    industry = ("Average Value Weighted Returns -- Monthly\n,Cnsmr,Manuf,HiTec,Hlth,Other\n"
+                + "".join(f"{month},1,0,2,1,1\n" for month in months)
+                + "\nAverage Equal Weighted Returns -- Monthly\n,Cnsmr,Manuf,HiTec,Hlth,Other\n201001,1,0,9,1,1\n")
+    factors = ",Mkt-RF,SMB,HML,RF\n" + "".join(f"{month},3,-1,4,0.1\n" for month in months)
+    key = "5_Industry_Portfolios_CSV.zip"
+    make_zip(key, industry)
+    make_zip("F-F_Research_Data_Factors_CSV.zip", factors)
+    run(folder, "practice/fetch_french.py", "--local", ".")
+    output = folder/"practice/data/industry.csv"
+    raw = output.read_bytes()
+    with output.open(encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    assert len(rows) == 181 and rows[-1][0] == "2024-12"
+    assert rows[1] == ["2010-01", "0.02", "0.001", "0.03", "-0.01", "0.04"]
+    meta = json.loads(output.with_name("sources.json").read_text())
+    assert meta["csv_sha256"] == hashlib.sha256(raw).hexdigest()
+    for bad in (industry.replace("201002", "201001"), industry.replace("201002", "200912"),
+                industry.replace("2,1,1\n", "-99.99,1,1\n", 1)):
+        make_zip(key, bad)
+        r = subprocess.run([sys.executable, "practice/fetch_french.py", "--local", "."],
+                           cwd=folder, text=True, capture_output=True, timeout=10)
+        assert r.returncode and "ValueError" in r.stderr and output.read_bytes() == raw
+    print("离线月表取数、单位、校验值与拒绝重复月、缺月、缺失值通过")
+
+
+def validate(work, packs, project):
+    assert set(packs) == {"blank", "reference"}
+    student, reference = work/"blank", work/"reference"
+    unpack(packs["blank"], student, False)
+    unpack(packs["reference"], reference, True)
+    for name in TASKS:
+        run(student, f"practice/check_{name}.py", missing=True)
+    print("七个空白入口均提示未实现")
+    for name in TASKS:
+        fill(student/f"practice/{name}.py", reference/f"practice/answers/{name}.py")
+    assert project == (ROOT/"projects/A.py").read_bytes()
+    for folder in (student, reference):
+        (folder/"A.py").write_bytes(project)
+        run(folder, "A.py", "--dev")
+        assert not (folder/"results_A/ledger.csv").exists()
+    for name in TASKS:
+        if name == "pair":
+            for folder in (student, reference):
+                run(folder, "A.py")
+        path = f"practice/check_{name}.py"
+        args = EXTRA.get(name, ())
+        if name == "train":
+            dev = run(student, path)
+            assert "开发期锁定" in dev and "0.27121419" not in dev, dev
+        output = run(student, path, *args)
+        assert all(token in output for token in EXPECTED[name]), output
+        assert output == run(reference, path, "--reference", *args), name
+        print("通过", name, *args)
+    report = run(student, "practice/factors.py")
+    assert "120 个月" in report and report == run(reference, "practice/answers/factors.py")
+    monthly_data(student)
+    print("学生入口与参考入口结果一致，项目 A 的开发行情、留出账本和模拟因子报告通过")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("请勿关闭 Python 断言")
+    page = (ROOT/"index.html").read_text(encoding="utf-8")
+    _, guide, files = json.JSONDecoder().raw_decode(page.split("const [parts,guide,files]=", 1)[1])[0]
+    with TemporaryDirectory() as tmp:
+        validate(Path(tmp), guide["packs"], b64decode(files["A.py"], validate=True))

@@ -2,6 +2,8 @@
 from pathlib import Path
 from urllib.parse import unquote
 import base64
+import io
+import zipfile
 import json
 import re
 import subprocess
@@ -22,7 +24,7 @@ def binary(path):
     return base64.b64encode((ROOT/path).read_bytes()).decode()
 def links(m):
     path=unquote(m[1])
-    if path.startswith('#'):
+    if path.startswith('#') or path=='https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html':
         return m[0]
     if path in ('../examples/core04.py','../projects/audit/任务单.md','../projects/audit/daily_pnl.csv'):
         f=path[3:]
@@ -84,25 +86,49 @@ def foundation():
     return data
 
 def workload():
-    """从学习路线的分项表计算章首和项目时长，单位为小时。"""
-    def ranges(line):
-        return [(int(a),int(b)) for a,b in re.findall(r'(\d+)–(\d+)',line)]
-    def add(items):
-        return [sum(nums)/60 for nums in zip(*items)]
-    hours={}
-    for line in read('source/hours.md').splitlines():
-        m=re.match(r'^\| .*?\]\(#ch(\w+)\) \|',line)
-        if m and len(ranges(line))==3:
-            hours[m[1]]=add(ranges(line))
-    steps=[ranges(line) for line in read('source/method.md').splitlines()
-           if line.startswith('|') and len(ranges(line))==3]
-    assert len(hours)==14 and len(steps)==4
-    for name,parts in zip('ABC',zip(*steps)):
-        hours[name]=add(parts)
-    for name in ('board','interview'):
-        row,=re.findall(r'\]\(#'+name+r'\) \| ([\d.]+) \| ([\d.]+) \|',read('source/hours.md'))
-        hours[name]=list(map(float,row))
-    return hours
+    """章首用时取自两张必学表，项目阶段只计一次。"""
+    def table(name):
+        return {k:float(v) for k,v in re.findall(
+            r'^\| \[[^]]+\]\(#(\w+)\) \| ([\d.]+) \|',read(f'source/{name}.md'),re.M)}
+    hours=table('hours')
+    assert len(hours)==16 and sum(hours.values())==79
+    chapters={k[2:]:v for k,v in table('method').items()}
+    for key,group in [('R','research'),('M','ml')]:
+        assert sum(v for k,v in chapters.items() if k.startswith(key))==hours[group]
+    return {**hours,**chapters,'0':hours['diagnosis'],'T1':2.75,'T2':3,'D1':3.25,
+            'A':hours['pair']+hours['factors']+hours['data'],'B':4.5,'C':hours['monitor']}
+
+def workshops():
+    """只把明确列出的教学脚本打包，不遍历本地数据或个人作业。"""
+    titles={'basics':'Python 表格预热','panel':'时间戳面板与泄漏',
+            'execution':'成交与未成交成本','pair':'A · 配对核账与回撤',
+            'factors':'A · OLS、HAC 与归因','train':'逐折训练与同成本比较',
+            'monitor':'C · 校准、漂移与误停','coding':'现场编程三题'}
+    blank=['requirements.txt','practice/cases.py','practice/factor_data.py','practice/fetch_french.py']
+    answers=[]
+    steps={}
+    for slug,title in titles.items():
+        intro,*sections=re.split(r'^### +',read(f'practice/{slug}.md'),flags=re.M)
+        assert not intro.strip() and len(sections)==3,slug
+        units=[]
+        for i,section in enumerate(sections,1):
+            heading,body=section.split('\n',1)
+            units.append(dict(id=slug+str(i),title=heading,body=md(body)))
+        steps[slug]=dict(slug=slug,title=title,units=units,solution=md(read(f'practice/answers/{slug}.md')))
+        if slug!='execution':
+            blank.extend([f'practice/{slug}.py',f'practice/check_{slug}.py'])
+            answers.append(f'practice/answers/{slug}.py')
+            steps[slug]['reference']=md('```python\n'+read(answers[-1])+'\n```')
+    def archive(paths):
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w') as z:
+            for path in paths:
+                info=zipfile.ZipInfo(path)
+                info.create_system=3
+                info.external_attr=0o100644<<16
+                z.writestr(info,(ROOT/path).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+        return base64.b64encode(buffer.getvalue()).decode()
+    return steps,dict(blank=archive(blank),reference=archive(blank+answers))
 
 def build():
     parts=json.loads(read('source/outline.json'))
@@ -137,6 +163,7 @@ def build():
             ch['filename']=filename+'.py'
     guide={file.stem:md(file.read_text(encoding='utf-8')) for file in sorted((ROOT/'source').glob('*.md')) if file.stem!='board'}
     guide['durations']=workload()
+    guide['steps'],guide['packs']=workshops()
     guide['foundation']=foundation()
     guide['legacy']=json.loads(read('source/legacy.json'))
     guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]
