@@ -83,10 +83,10 @@ $$
 
 ## 动手实现
 
-**面试先测第一期就亏损的情况。** 本金 100，第一期跌到 80，第二期回到 90。若从 80 才开始更新历史峰值，程序会报零回撤。把初始净值 100 放在序列开头，最大回撤才是 20%。
+**先测第一期就亏损的情况。** 从 100 跌到 80，再回到 90。漏掉初始净值会把 20% 回撤报成零。再试连续三期都涨 10%。收益相同，夏普无定义。下例假定各期等长、无外部资金流、无风险收益为零。样本不足两期或波动小到无法与浮点舍入区分时，保留回撤，夏普返回 `None`。
 
 ```python
-from math import isclose
+from math import isclose, isfinite, ulp
 from statistics import mean, stdev
 
 before = [500000*1.2, 500000*0.8]
@@ -99,15 +99,22 @@ assert cash + sum(before) + sum(orders) == v-fee
 print(orders, cash, v-fee)
 
 def report(nav):
+    if len(nav) < 2 or not all(map(isfinite, nav)) or min(nav[:-1]) <= 0 or nav[-1] < 0:
+        raise ValueError("至少两个有限净值，各期期初须为正，末期可归零")
     returns = [b/a-1 for a, b in zip(nav, nav[1:])]
     peak, worst = nav[0], 0
     for x in nav[1:]:
         peak = max(peak, x)
         worst = max(worst, 1-x/peak)
+    if len(returns) < 2:
+        return worst, None
     sd = stdev(returns)
-    return worst, mean(returns)/sd if sd else None
+    # 本例用该数量级上 4 个浮点间距作为舍入容差。
+    rounding = 4 * ulp(max(1.0, max(map(abs, returns))))
+    return worst, mean(returns)/sd if sd > rounding else None
 
 assert isclose(report([100, 80, 90])[0], 0.20)
+assert report([100, 110, 121, 133.1]) == (0, None)
 nav = [10+p for p in [90, 100, 78, 89, 98]]
 dd, sr = report(nav)
 assert isclose(dd, 0.2) and round(sr, 3) == 0.189

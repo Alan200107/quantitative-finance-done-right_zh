@@ -91,7 +91,7 @@ $$
 -k\sum_i |w_i-w_i^{\text{原}}|.
 $$
 
-三项依次为预期收益、风险惩罚和费用。$\lambda>0$ 越大，越重视风险，$k$ 为每元成交成本。$\mu$ 要用与风险同一持有期的预期收益。若模型只输出名次，应先用训练期估计各分组的平均收益，才能和费用比较。
+三项依次为预期收益、风险惩罚和费用。$\lambda>0$ 越大，越重视风险，$k$ 为每元成交成本。原权重按[交易前市价](#s8.1)重算。$\mu$ 和风险取同一持有期。若只有排名，先用训练期估计各组平均收益，再和费用比较。
 
 </details>
 
@@ -110,12 +110,17 @@ $$
 
 ## 动手实现
 
-先把两条上限写成 A 的可行区间。再用开发段首期持仓核对敞口。把代码里的 `"A3": 0.25` 改成 `"C2": 0.25`，观察哪条断言先失败。
+上限为 30% 和 70% 时，唯一可行的 A 权重是 30%。直接比较 `1-0.7 > 0.3` 却会误判无解。这里用分数保留题面小数，精确检查上限与半正定性。实测协方差缺失时先查数据，不能把风险报成零。核对开发段敞口时，试把 `"A3": 0.25` 改成 `"C2": 0.25`。
 
 ```python
-from math import isclose, sqrt
+from fractions import Fraction
+from math import isclose, isfinite, sqrt
 
 def allocation(a, b, c, cap_a=1, cap_b=1, old=0.5):
+    inputs = a, b, c, cap_a, cap_b, old
+    if not all(map(isfinite, inputs)):
+        raise ValueError("方差、协方差与权重必须有限")
+    a, b, c, cap_a, cap_b, old = (Fraction(str(x)) for x in inputs)
     if min(a, b) < 0 or c*c > a*b:
         raise ValueError("协方差矩阵无效")
     lo, hi = max(0, 1-cap_b), min(1, cap_a)
@@ -125,9 +130,10 @@ def allocation(a, b, c, cap_a=1, cap_b=1, old=0.5):
     w = (b-c)/d if d > 0 else old
     w = min(hi, max(lo, w))
     v = a*w*w + b*(1-w)**2 + 2*c*w*(1-w)
-    return w, sqrt(max(0, v))
+    return float(w), sqrt(v)
 
 assert allocation(1, 4, 0)[0] == 0.8
+assert allocation(1, 4, 0, 0.3, 0.7)[0] == 0.3
 assert allocation(1, 1, 1, old=0.4)[0] == 0.4
 w, sd = allocation(1, 4, 0, 0.6)
 assert w == 0.6 and isclose(sd, 1)

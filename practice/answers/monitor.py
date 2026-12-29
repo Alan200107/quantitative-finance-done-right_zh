@@ -1,4 +1,6 @@
 """练习二参考。由 python practice/check_monitor.py --reference 调用。"""
+from math import fsum
+
 from cases import BATCH, COST, GAP
 
 
@@ -19,9 +21,9 @@ def replay(book):
             batch = pool.iloc[start:start+size]
             if batch.maturity.max() > today:
                 break
-            gap = (batch.p - batch.win).mean()
+            predicted = fsum(batch.p)
             pnl = (9*batch.win - 5 - COST).mean()
-            if gap >= GAP and pnl < 0:
+            if predicted >= batch.win.sum() + GAP*size and pnl < 0:
                 return int(today)
             start += size
     return None

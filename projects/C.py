@@ -6,6 +6,7 @@
 import csv
 import random
 from itertools import product
+from math import fsum
 from pathlib import Path
 from statistics import mean
 
@@ -85,9 +86,12 @@ def replay(rows, model):
         while waiting and waiting[0][0] <= t:
             maturity, ready = waiting.pop(0)
             assert all(r["maturity"] <= t for r in ready)
-            gap = mean(r[model] - r["win"] for r in ready)
+            # 20 笔高估 5 胜恰好过线。先用 fsum 加总概率，避免逐笔相减后漏掉边界。
+            predicted = fsum(r[model] for r in ready)
+            wins = sum(r["win"] for r in ready)
             pnl = mean(r["net_bp"] for r in ready)
-            if not paused and gap >= GAP and pnl < 0:
+            if not paused and predicted >= wins + GAP*len(ready) and pnl < 0:
+                gap = (predicted - wins)/len(ready)
                 alerts.append((t, maturity, gap, pnl))
                 paused = True
         assert len(day) == 4

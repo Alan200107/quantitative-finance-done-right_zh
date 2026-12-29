@@ -28,6 +28,12 @@ def check_timing(lab):
     edge["p"] = 1.0
     edge.loc[edge.day <= 991, "win"] = 1
     assert lab.replay(edge) is None, "高估但净额非负"
+    # 7 个预期胜场与 2 个实际胜场，相差恰好 5。再往下调一点就不应触发。
+    edge = sample.copy()
+    edge["win"] = (edge.day == 961).astype(int)
+    for p, expected in [(0.35, 1016), (0.35 - 1e-8, None)]:
+        edge["p"] = p
+        assert lab.replay(edge) == expected, "核对高估恰好 25 个百分点及略低于门槛的两侧"
     np.testing.assert_allclose(lab.impact(sample, 1016), [22/48, (11*3-13*6)/48, (11*3-11*6)/48])
     np.testing.assert_allclose(lab.impact(sample, None), [.5, -45/48, -45/48])
 

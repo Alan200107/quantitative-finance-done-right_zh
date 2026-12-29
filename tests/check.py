@@ -1,5 +1,8 @@
 """在全新临时工作目录内运行本书代码，交叉核对结果。"""
 import csv
+from contextlib import redirect_stdout
+from io import StringIO
+from itertools import product
 import json
 import math
 from pathlib import Path
@@ -9,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 from random import Random
+from runpy import run_path
 
 root=Path(__file__).resolve().parents[1]
 def run(work,path,*args):
@@ -141,8 +145,80 @@ def check_book(work):
             assert position in ('0','1','2') and legacy[old][0]==c['n'],q['key']
     print('旧版 28 章、168 个小节的迁移目标完整')
 
+def math_checks():
+    """用短表检查教材边界，独立于项目的选型与留出结果。"""
+    with redirect_stdout(StringIO()):
+        def example(name):
+            return run_path(str(root/'examples'/f'{name}.py'))
+        audit = example('core04')['audit']
+        prices = example('core06')
+        allocate = example('core07')['allocation']
+        report = example('core08')['report']
+        alarm = example('M2')['alarm']
+    project = run_path(str(root/'projects/C.py'))
+
+    # 每天单独加 1 bp，直接测滚动均值对这一天的响应。
+    days = [float(r['pnl_bp']) for r in table(root/'projects/audit/daily_pnl.csv')]
+    totals, naive, se = audit(days, 5)
+    influence = [statistics.mean(audit([int(i == j) for i in range(104)], 5)[0])
+                 for j in range(104)]
+    assert math.isclose(se, 10*math.hypot(*influence))
+    assert math.isclose((se/naive)**2, 4.92)
+    assert [round(statistics.mean(totals)+z*se, 2) for z in (-1.96, 1.96)] == [-1.29, 18.15]
+
+    # 等概率的四条未来路径，入场推迟一期，平仓日不变。
+    paths = [(6+e, .75*(6+e)+f) for e, f in product((-2, 2), (-1, 1))]
+    assert statistics.mean(8-y-2 for _, y in paths) == 1.5
+    assert statistics.mean(x-y-2 for x, y in paths) == -0.5
+    for t, forecast, _, _ in prices['rows']:
+        altered = prices['s'][:t]+[1000]
+        assert prices['evaluate'](altered)[-1][1] == forecast
+
+    # 枚举整百分点权重。另测上限恰好可行、完全相关和真不可行。
+    for cap in range(101):
+        w, sd = allocate(1, 4, 0, cap/100)
+        assert w <= cap/100
+        assert math.isclose(sd, min(math.hypot(i, 2*(100-i))/100 for i in range(cap+1)))
+    assert allocate(1, 4, 0, .3, .7)[0] == .3
+    assert allocate(1, .01, .1) == (0, .1)
+    for args in [(1, 4, 0, .3, .69999999), (1, .01, .10000001), (1, 4, math.nan)]:
+        try:
+            allocate(*args)
+        except ValueError:
+            continue
+        raise AssertionError(args)
+    dd, sr = report([100, 80])
+    assert math.isclose(dd, .2) and sr is None
+    assert report([100, 0]) == (1, None)
+    assert report([100, 110, 121, 133.1]) == (0, None)
+    assert report([100, 110, 121, 133.100001])[1] is not None
+
+    # 表中两组逐笔评分，再检查同覆盖率下的筛选收益。
+    records = [dict(p=p, win=int(i<k), net_bp=3 if i<k else -6, top_half=int(p > 2/3))
+               for p, k in [(.9, 40), (.6, 20)] for i in range(50)]
+    assert math.isclose(project['brier'](records[:50], 'p'), .17)
+    assert math.isclose(project['brier'](records[50:], 'p'), .28)
+    for rule, net in [('all', -.6), ('random_half', -.3), ('top_half', .6)]:
+        assert project['policy_stats'](records, rule)['bp_per_opportunity'] == net
+
+    # 实际赢 k 笔，整批预报 k+5 笔恰好过线。只测试平均净额为负的 0–13 胜。
+    for k in range(14):
+        for offset, trigger in [(0, True), (-1e-8, False)]:
+            p = (k+5)/20 + offset
+            assert alarm(p, k/20, 9*k/20-6, 1012, 1016) == trigger
+            rows = []
+            for d, t in enumerate(range(961, 1017, 5)):
+                for i, asset in enumerate('ABCD'):
+                    win = int(i < 2 and 2*d+i < k)
+                    rows.append(dict(day=t, asset=asset, maturity=t+6, p=p, win=win,
+                                     net_bp=3 if win else -6))
+            _, alerts = project['replay'](rows, 'p')
+            assert [a[:2] for a in alerts] == ([(1016, 1012)] if trigger else [])
+    print('重叠区间、入场与预测时点、仓位上限、零波动、Brier、覆盖率及 28 组停机边界通过')
+
 def validate(work):
     check_book(work)
+    math_checks()
     file='examples/core04.py'
     assert '4.9200' in run(work,file)
     assert '1.0000' in run(work,file,'--window','1')

@@ -1,6 +1,11 @@
-from math import isclose, sqrt
+from fractions import Fraction
+from math import isclose, isfinite, sqrt
 
 def allocation(a, b, c, cap_a=1, cap_b=1, old=0.5):
+    inputs = a, b, c, cap_a, cap_b, old
+    if not all(map(isfinite, inputs)):
+        raise ValueError("方差、协方差与权重必须有限")
+    a, b, c, cap_a, cap_b, old = (Fraction(str(x)) for x in inputs)
     if min(a, b) < 0 or c*c > a*b:
         raise ValueError("协方差矩阵无效")
     lo, hi = max(0, 1-cap_b), min(1, cap_a)
@@ -10,9 +15,10 @@ def allocation(a, b, c, cap_a=1, cap_b=1, old=0.5):
     w = (b-c)/d if d > 0 else old
     w = min(hi, max(lo, w))
     v = a*w*w + b*(1-w)**2 + 2*c*w*(1-w)
-    return w, sqrt(max(0, v))
+    return float(w), sqrt(v)
 
 assert allocation(1, 4, 0)[0] == 0.8
+assert allocation(1, 4, 0, 0.3, 0.7)[0] == 0.3
 assert allocation(1, 1, 1, old=0.4)[0] == 0.4
 w, sd = allocation(1, 4, 0, 0.6)
 assert w == 0.6 and isclose(sd, 1)
