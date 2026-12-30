@@ -3,7 +3,7 @@ from math import isclose
 
 def price(xu, xd, s=100, up=120, down=90, R=1):
     xu, xd, s, up, down, R = (Fraction(str(v)) for v in (xu, xd, s, up, down, R))
-    if not (R > 0 and down < s*R < up):
+    if not (R > 0 and 0 <= down < s*R < up):
         raise ValueError("检查现价、终价和利率")
     delta = (xu-xd)/(up-down)
     cash = (xd-delta*down)/R

@@ -7,6 +7,7 @@ KEY = ["day", "asset"]
 
 
 def asof_reports(grid, reports):
+    reports = reports.dropna(subset=["released", "received"])
     available = reports[["released", "received"]].max(axis=1)
     versions = reports.assign(known_at=available)
     # 时间键须全表递增。by 隔开股票，无须将股票排在时间之前。

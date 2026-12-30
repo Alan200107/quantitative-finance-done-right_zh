@@ -3,8 +3,8 @@ from math import exp, isclose, isfinite, lgamma, log
 book = [(10002, 1, 400), (10001, 2, 120), (10001, 3, 80)]
 
 def buy(qty, limit):
-    if not isinstance(qty, int) or qty < 0:
-        raise ValueError("股数须为非负整数")
+    if type(qty) is not int or qty < 0 or type(limit) is not int or limit <= 0:
+        raise ValueError("股数须为非负整数，限价须以正整数分表示")
     left, paid, fills = qty, 0, []
     for price, seq, depth in sorted(book):
         if not left or price > limit:
@@ -18,7 +18,7 @@ def buy(qty, limit):
 
 def probability(ahead, rate=2, seconds=1):
     mu = rate*seconds
-    if not isinstance(ahead, int) or ahead < 0 or min(rate, seconds) < 0 or not isfinite(mu):
+    if type(ahead) is not int or ahead < 0 or min(rate, seconds) < 0 or not isfinite(mu):
         raise ValueError("前方份数须为非负整数，到达强度和时长须非负且有限")
     if mu == 0:
         return 0.0

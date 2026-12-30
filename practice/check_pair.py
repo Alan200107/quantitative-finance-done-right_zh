@@ -9,9 +9,11 @@ from pair import interval, read_ledger
 
 
 def compare(label, got, expected):
-    if len(got) != len(expected) or not all(
-            isclose(a, b, rel_tol=1e-9, abs_tol=1e-8) for a, b in zip(got, expected)):
-        raise AssertionError(f"{label} 核对失败，得到 {got}，预期 {expected}")
+    if len(got) != len(expected):
+        raise AssertionError(f"{label} 数量不符，得到 {len(got)}，预期 {len(expected)}")
+    for i, (a, b) in enumerate(zip(got, expected), 1):
+        if not isclose(a, b, rel_tol=1e-9, abs_tol=1e-8):
+            raise AssertionError(f"{label} 第 {i} 项核对失败，得到 {a}，预期 {b}")
 
 
 def short_test(work):
@@ -61,10 +63,16 @@ def check_ledger(work, path):
         run.sort(key=lambda r: r["entry"])
         if [(r["entry"], r["exit"]) for r in run] != dates:
             raise AssertionError(f"{rule} 持有期异常")
+        # A01 每段从 100 万开始，没有外部出入金。逐期收益比无法发现本金跳变。
+        compare(rule + " 期初净值衔接", [r["initial_nav"] for r in run],
+                [1_000_000] + [r["end_nav"] for r in run[:-1]])
         net[rule] = [(r["end_nav"]/r["initial_nav"] - 1)*1e4 for r in run]
+        compare(rule + " 净收益", [r["net_bp"] for r in run], net[rule])
         compare(rule + " 费用", net[rule],
                 [r["gross_bp"] - r["trading_bp"] - r["borrow_bp"] for r in run])
         # 费率与滑点合计 1.5 bp。用逐期净收益连乘，枚举所有在前的高点。
+        compare(rule + " 逐期换手", [r["turnover"] for r in run],
+                [r["trading_bp"]/1.5 for r in run])
         turnover = mean(r["trading_bp"] for r in run) / 1.5
         nav = list(accumulate((1+r["net_bp"]/1e4 for r in run), mul, initial=1.0))
         worst = max(1-nav[j]/nav[i] for j in range(len(nav)) for i in range(j+1))

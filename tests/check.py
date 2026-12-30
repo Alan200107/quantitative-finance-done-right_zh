@@ -177,6 +177,9 @@ def research_checks(work):
         reject(rank, [1], [2, 3])
     reject(cross['evaluate'], 'AA', [1, 2], [0, 10], [0, 0])
     reject(cross['evaluate'], 'AB', [1, 2], [0, 10], [0])
+    reject(cross['evaluate'], 'AB', [3, 1], [40, -10], [None, None])
+    reject(search['contest'], math.nan)
+    reject(search['contest'], .5, 0)
 
     # 完全相关时每轮最大值就是公共冲击。101 轮应有 96 轮不超过该分位。
     rng = Random(12)
@@ -201,7 +204,22 @@ def research_checks(work):
             assert 'ValueError' in e.stderr
         else:
             raise AssertionError(bad)
-    print('空仓分母、扩展窗重训、并列与缺失、经验分位和 M1 机会表通过')
+    # 同样的 240 行，固定概率、全部未命中。第十个信号日 856，第 862 日成熟。
+    header = 'day,asset,maturity,interaction,top_half,win,net_bp\n'
+    data = [f'{d},{a},{d+6},0.8,{int(a in "AB")},0,-6'
+            for d in range(811, 1107, 5) for a in 'ABCD']
+    file.write_text(header + '\n'.join(reversed(data)))
+    assert '862 866 0.8 -6' in run(sample, 'examples/M2.py')
+    for bad in (data[0], '812,B,818,0.8,1,0,-6', '811,B,816,0.8,1,0,-6',
+                '811,B,817,0.8,1,0,3', '811,B,817,0.7,1,0,-6', '811,B,817,nan,1,0,-6'):
+        file.write_text(header + '\n'.join([data[0], bad] + data[2:]))
+        try:
+            run(sample, 'examples/M2.py')
+        except subprocess.CalledProcessError as e:
+            assert 'ValueError' in e.stderr
+        else:
+            raise AssertionError(bad)
+    print('空仓分母、扩展窗重训、并列与缺失、经验分位和 M1/M2 机会表通过')
 
 def math_checks():
     """用短表检查教材边界，独立于项目的选型与留出结果。"""
@@ -282,11 +300,13 @@ def application_checks():
         report = run_path(str(root/'examples/core08.py'))['report']
     # 两个十进制边界都必须拒绝，向内一小步仍可复制。
     reject(price, 20, 10, 100, 120, 110, 1.1)
+    reject(price, 20, 0, 100, 120, -1)
     reject(price, 13, 0, 100, 113, 90, 1.13)
     for r in (1.10000001, 1.12999999):
         assert math.isclose(price(13, 10, 100, 113, 110, r)[0], 100-100/r)
     prob = queue['probability']
     reject(queue['buy'], -1, 10002)
+    reject(queue['buy'], 100, math.nan)
     reject(prob, -1)
     reject(prob, 2, -1)
     assert prob(2, 2, 0) == 0
@@ -295,6 +315,16 @@ def application_checks():
                             (745, 745, .490257594868945)]:
         assert math.isclose(prob(n, mu), expected, rel_tol=1e-11)
     a = run_path(str(root/'projects/A.py'))
+    panel, positions = a['panel'](a['synthetic'](32)), []
+    base = a['simulate'](panel, [20, 25], positions=positions)
+    flat = next(r[1] for r in positions if r[0] == 25 and r[7] and not r[8])
+    held = next(r[1] for r in positions if r[0] == 25 and r[8])
+    del panel[31, flat]
+    assert a['simulate'](panel, [20, 25]) == base
+    del panel[31, held]
+    reject(a['simulate'], panel, [20, 25])
+    reject(a['interval'], [])
+    reject(a['weights'], {'A1': math.nan}, True)
     for peak, at in [(100, 85), (1, .85), (100.2, 85.17), (1e6, 850000)]:
         for end in (at-.01, at, at+.01):
             dd = a['drawdown']([dict(initial_nav=peak, end_nav=end)])
@@ -303,6 +333,12 @@ def application_checks():
 
     b = run_path(str(root/'projects/B.py'))
     event, replay, skew = b['Event'], b['replay'], b['POLICIES'][2]
+    reject(replay, [], skew)
+    c = run_path(str(root/'projects/C.py'))
+    c['check_timing']()
+    model = c['replay']
+    for names, p in [('AABC', .5), ('ABCD', math.nan), ('ABCD', 1.1)]:
+        reject(model, [dict(day=1, asset=name, forecast=p) for name in names], 'forecast')
     # 四股多头，每股赚 10 至 13 厘，扣费后共 42 厘。第五笔只差一个浮点间距。
     long = [event(i, -1, .8, 0) for i in range(1, 5)]
     for u, dq, net in [(.945, 0, 158), (math.nextafter(.945, 0), -1, 134)]:
@@ -426,4 +462,15 @@ if __name__=='__main__':
     if not __debug__:
         raise RuntimeError('请勿关闭 Python 断言')
     with tempfile.TemporaryDirectory() as folder:
-        validate(Path(folder))
+        if sys.argv[1:] == ['--dev']:
+            check_book(Path(folder))
+            research_checks(Path(folder))
+            math_checks()
+            application_checks()
+            for seed in ('2027', '2033'):
+                run(Path(folder), 'projects/B.py', '--seed', seed)
+            print('开发验收通过，未生成 A、C 留出期结果')
+        elif sys.argv[1:]:
+            raise SystemExit('用法 python tests/check.py [--dev]')
+        else:
+            validate(Path(folder))

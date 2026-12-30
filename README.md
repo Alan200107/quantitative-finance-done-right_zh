@@ -1,8 +1,12 @@
 # Quant 求职实战
 
-**[在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)** · [学习顺序](https://alan200107.github.io/quantitative-finance-done-right_zh/#first) · [逐项学时](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours) · [环境和空白包](https://alan200107.github.io/quantitative-finance-done-right_zh/#setup) · [数学诊断](https://alan200107.github.io/quantitative-finance-done-right_zh/#diagnosis)
+**[在线阅读](https://alan200107.github.io/quantitative-finance-done-right_zh/)** · **[全书思维导图](https://alan200107.github.io/quantitative-finance-done-right_zh/#map)** · [学习顺序](https://alan200107.github.io/quantitative-finance-done-right_zh/#first) · [逐项学时](https://alan200107.github.io/quantitative-finance-done-right_zh/#hours) · [环境和空白包](https://alan200107.github.io/quantitative-finance-done-right_zh/#setup) · [数学诊断](https://alan200107.github.io/quantitative-finance-done-right_zh/#diagnosis)
 
 面向 Quantitative Researcher 与 Quant ML Researcher。先写下预判，拿空白任务自己实现，再用另一种算法或纸笔验算。最后合上代码，用一分钟讲清楚结论、反例和还缺的证据。教材的答案与 AI 生成参考实现分别折叠。
+
+[![Quant 求职实战思维导图，点击打开交互版](assets/map-preview.svg)](https://alan200107.github.io/quantitative-finance-done-right_zh/#map)
+
+点击上图，从总标题沿分支逐层展开。再点同一个箭头收起，点末级标题直接阅读。手机可拖动、双指缩放。也可以在 GitHub [逐级展开文字版导图](MINDMAP.md)。
 
 **[第一周 12 小时](https://alan200107.github.io/quantitative-finance-done-right_zh/#fast)** · **[40 分钟闭卷模拟与自评](https://alan200107.github.io/quantitative-finance-done-right_zh/#screen)** · **[四笔机会的小交付](https://alan200107.github.io/quantitative-finance-done-right_zh/#quick)** · **[随机午读](https://alan200107.github.io/quantitative-finance-done-right_zh/#lunch)**
 
@@ -116,7 +120,7 @@ python3 examples/core01.py
 python3 examples/core04.py projects/audit/daily_pnl.csv
 python3 projects/A.py --dev  # 仅生成开发期数据，写入 results_A_dev/
 python3 projects/A.py        # 锁定方案后查看测试期结果
-python3 projects/C.py        # 在 M1 首次生成，供 M2 与 C 复用
+python3 projects/C.py        # 在训练练习第 3 节锁定候选后再生成，供 M1、M2 与 C 复用
 python3 projects/B.py        # 在 T2 首次生成，供 B 复用
 ```
 
@@ -124,14 +128,16 @@ python3 projects/B.py        # 在 T2 首次生成，供 B 复用
 
 ## 构建和测试
 
-独立练习、检查器和参考解位于 `practice/`。正文位于 `chapters/`，教学结构、题库与项目说明位于 `source/`，页面和实验位于 `assets/`。改正文中的 Python 代码块后重新构建，自动更新 `examples/` 和 `index.html`。公式由 Pandoc 编译为 MathML。开发环境使用 Python 3.14、Pandoc 3.10、Node.js 24。
+独立练习、检查器和参考解位于 `practice/`。正文位于 `chapters/`，教学结构、题库与项目说明位于 `source/`，页面和实验位于 `assets/`。改正文中的 Python 代码块后重新构建，自动更新 `examples/` 和 `index.html`。`mindmap.py` 从同一份目录生成网页导图和 `MINDMAP.md`。公式由 Pandoc 编译为 MathML。开发环境使用 Python 3.14、Pandoc 3.10、Node.js 24。
 
 ```sh
 python3 build.py
 python3 build.py --check
-python3 tests/check.py
+python3 tests/check.py --dev
 node tests/labs.cjs
-.venv/bin/python tests/practice.py  # 从网页解包，检查八组学生入口与参考入口
+.venv/bin/python tests/practice.py --dev  # 从网页解包，检查八组学生入口与参考入口
 ```
 
-可选浏览器测试依赖 Playwright 和 Chromium。已有本地 Chrome 时，可用环境变量 `CHROME_PATH` 指定可执行文件。运行 `node tests/browser.cjs` 以离线检查桌面和手机宽度、全书导航、实验、作答记录和文件下载。
+两条 Python 验收命令加 `--dev` 时只用开发数据和自造反例。去掉它们的 `--dev` 会生成 A、C 的模拟留出期结果，仅用于锁定方案后的完整复现。
+
+可选浏览器测试依赖 Playwright 和 Chromium。已有本地 Chrome 时，可用环境变量 `CHROME_PATH` 指定可执行文件。运行 `node tests/browser.cjs` 以离线检查桌面和手机宽度、全书导航、实验、作答记录和文件下载。运行 `node tests/map.cjs` 检查思维导图的分支和跳转。

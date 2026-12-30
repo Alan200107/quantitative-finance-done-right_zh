@@ -28,7 +28,7 @@
 按股票、指标和归属期做 `LEFT JOIN`，两个时间条件写进 `ON`。连接后共 $1+1+1+2=5$ 行。假定每版都是完整快照，按**决策编号**分组取版本号最大的一行，剩四行。
 
 - 把时间条件移到 `WHERE`，决策 1 会消失，覆盖率从 3/4 虚高到 3/3。
-- 只查公开时间，连接结果增至 6 行。取每组第一行后仍是 4 行，决策 3 却提前读到 9。
+- 只查公开时间，连接结果增至 6 行。按版本号降序取每组第一行后仍是 4 行，决策 3 却提前读到 9。
 
 同样要恢复当日名单。三只股票等额买入，收益为 +10%、0、−60%（含退市结算），组合收益是 −16.67%。按今天的名单剔除退市股，就会误报 +5%。
 
@@ -49,7 +49,7 @@ $$
 
 已知离场价要求 $t+6\le100$，最晚是第 94 日。若改成第 100 日开盘前拟合，第 94 日的离场价还未知，边界退至 93。
 
-每天一千只股票，删五行只会删掉五只。逐行比较标签可用时间与拟合时间，停牌时按约定重算离场日。
+若每天有一千只股票、表按日期升序排列，删掉最后五行，末日仍剩 995 条记录。逐行比较标签可用时间与拟合时间，停牌时按约定重算离场日。
 
 ### 2.4 怎样让选窗口也遵守时间限制？
 
@@ -77,7 +77,7 @@ $$
 
 > D4 在第 45 日上市。第 64 日虽有 20 个收盘价，算 20 日涨幅却缺第 44 日价格，故 `n=19`、`excluded=D4`。第 65 日已有 20 个区间，`scores` 给 D4 打分 $106.6323/98.6050-1\approx8.14\%$，此时 `n=20`。
 
-收盘价最早可用日 `close_available_day` 等于信号日时也可使用。
+项目 A 的 `close_available_day` 按交易日记录，约定当日可用的价格已在打分前入库，所以可用日等于信号日时也能用。财报例子记录到分钟，同刻先后未知时仍须严格早于截止时刻。
 
 ## 动手实现
 
@@ -89,15 +89,15 @@ from statistics import mean, pstdev
 
 db = sqlite3.connect(":memory:")
 db.executescript("""
-CREATE TABLE decision(id INTEGER PRIMARY KEY, asset, cutoff);
-CREATE TABLE report(asset, ver, released, received, value,
+CREATE TABLE decision(id INTEGER PRIMARY KEY, asset TEXT, cutoff TEXT);
+CREATE TABLE report(asset TEXT, ver INTEGER NOT NULL, released TEXT, received TEXT, value,
                     PRIMARY KEY(asset, ver));
 INSERT INTO decision VALUES
     (1,'A','04201600'),(2,'A','04211600'),
     (3,'A','05101003'),(4,'A','05101600');
 INSERT INTO report VALUES
-    ('A',1,'04201800','04201805',7),
-    ('A',2,'05101000','05101005',9);
+    ('A','1','04201800','04201805',7),
+    ('A','2','05101000','05101005',9);
 """)
 def visible():
     return db.execute("""
@@ -117,6 +117,9 @@ assert visible() == history + [(4, 9)]
 db.execute("UPDATE report SET value=900 WHERE ver=2")
 assert visible() == history + [(4, 900)]
 print(visible())
+# 即使输入的是字符串，版本 10 也应排在版本 2 前面。
+db.execute("INSERT INTO report VALUES ('A','10','05101100','05101105',12)")
+assert visible() == history + [(4, 12)]
 db.close()
 
 # 每日开盘为偶数时点，收盘为下一个奇数。

@@ -1,4 +1,4 @@
-from math import comb
+from math import comb, expm1, fsum, log1p
 
 
 def revisions(rows, cutoff):
@@ -23,5 +23,12 @@ def trailing_mean(values, window):
 
 
 def false_stop(p, batches):
-    q = sum(comb(20, k) * p**k * (1-p)**(20-k) for k in range(12))
-    return q, 1-(1-q)**batches
+    def mass(k):
+        return comb(20, k) * p**k * (1-p)**(20-k)
+
+    q = (fsum(mass(k) for k in range(12)) if p >= .5
+         else 1 - fsum(mass(k) for k in range(12, 21)))
+    # q 很小时 1-q 会舍入成 1。q=1 单独处理，避免对 0 取对数。
+    if batches == 0 or q == 1:
+        return q, float(batches > 0)
+    return q, -expm1(batches * log1p(-q))

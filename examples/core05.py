@@ -14,6 +14,8 @@ adjusted = normal.inv_cdf(1 - 0.05/m)
 print(round(1 - 0.95**m, 4), 0.05/m)  # 0.9941, 0.0005
 
 def contest(rho, repeats=3000):
+    if not 0 <= rho <= 1 or type(repeats) is not int or repeats < 1:
+        raise ValueError("相关系数须在 [0, 1] 内，模拟次数须为正整数")
     rng = Random(12)
     a, b = sqrt(rho), sqrt(1-rho)
     maxima = []

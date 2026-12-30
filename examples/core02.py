@@ -3,15 +3,15 @@ from statistics import mean, pstdev
 
 db = sqlite3.connect(":memory:")
 db.executescript("""
-CREATE TABLE decision(id INTEGER PRIMARY KEY, asset, cutoff);
-CREATE TABLE report(asset, ver, released, received, value,
+CREATE TABLE decision(id INTEGER PRIMARY KEY, asset TEXT, cutoff TEXT);
+CREATE TABLE report(asset TEXT, ver INTEGER NOT NULL, released TEXT, received TEXT, value,
                     PRIMARY KEY(asset, ver));
 INSERT INTO decision VALUES
     (1,'A','04201600'),(2,'A','04211600'),
     (3,'A','05101003'),(4,'A','05101600');
 INSERT INTO report VALUES
-    ('A',1,'04201800','04201805',7),
-    ('A',2,'05101000','05101005',9);
+    ('A','1','04201800','04201805',7),
+    ('A','2','05101000','05101005',9);
 """)
 def visible():
     return db.execute("""
@@ -31,6 +31,9 @@ assert visible() == history + [(4, 9)]
 db.execute("UPDATE report SET value=900 WHERE ver=2")
 assert visible() == history + [(4, 900)]
 print(visible())
+# 即使输入的是字符串，版本 10 也应排在版本 2 前面。
+db.execute("INSERT INTO report VALUES ('A','10','05101100','05101105',12)")
+assert visible() == history + [(4, 12)]
 db.close()
 
 # 每日开盘为偶数时点，收盘为下一个奇数。

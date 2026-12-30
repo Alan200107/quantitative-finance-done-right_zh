@@ -44,3 +44,5 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
  :is(#hours,#method) .scrolltable :is(td,th):first-child{width:37%}
  .jump a{max-width:100%;overflow-wrap:anywhere}
 }
+
+#lunchtime li>a,#today>a{display:block}

@@ -1,4 +1,4 @@
-"""Python 预热。运行本文件看输入，补完一题就运行 python practice/check_basics.py。"""
+"""Python 预热。运行本文件看输入，分题验收用 python practice/check_basics.py --task 1，题号可换 2、3。"""
 import numpy as np
 import pandas as pd
 

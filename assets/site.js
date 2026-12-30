@@ -31,7 +31,8 @@ for(const w of workshops){
 const revised={
  '2.2':'时间条件与去重前后的行数','6.2':'延迟入场后的两腿净额','T2.5':'成交临界值与事件去重',
  basics2:'左连接的空白键',factors1:'列缩放与最小二乘',factors2:'近共线时的 HAC 方差',
- pair2:'回撤恰好触线与相差一分',train2:'评分前核对机会与缺值',monitor2:'标签成熟与暂停阈值等号'
+ pair2:'回撤恰好触线与相差一分',train2:'机会完整性与同分排序',monitor2:'标签成熟与暂停阈值等号',
+ panel2:'缺失发布时间或入库时间的财报',pair3:'逐期核对净值衔接',coding3:'极小误停概率的计算'
 };
 // 代码示例和选做题没有独立勾选，不能据此撤销原小节的阅读记录。
 const related={
@@ -40,7 +41,7 @@ const related={
  codeR5:['经验分位的取整','5.4','R5'],codeR7:['仓位上限恰好可行','7.4','R7'],
  codeR8:['回撤触线与零波动时的夏普','8.3','8.4','R8'],
  codeM1:['核对机会表，见过结果只算复现','M1.4','M1.5','M1'],
- codeM2:['暂停条件的等号','M2.5','M2'],
+ codeM2:['监控批次完整性与暂停条件','M2.5','M2'],
  codeT1:['排队尾概率（选读）','T1.3','T1'],codeD1:['无套利边界（选读）','D1.2','D1'],
  quick:['四笔机会的完整快照与变费测试','quick'],screen:['封卷记录与新版独立测试','screen']
 };
@@ -68,7 +69,9 @@ for(const [old,entry] of Object.entries(guide.legacy)){
 ['p0','research','trading','evidence','evidence','research','portfolio','ml'].forEach((part,i)=>{
  if(i)moved.set('#p'+i,'#'+part)
 });
-const empty=()=>({done:{},pins:{},answers:{},notes:{},due:{},recheck:{},last:'R1',dark:matchMedia('(prefers-color-scheme: dark)').matches});
+const empty=()=>({done:{},pins:{},answers:{},notes:{},due:{},recheck:{},reviewRevision:2,last:'R1',dark:matchMedia('(prefers-color-scheme: dark)').matches});
+const studyPages={A:'项目 A',B:'项目 B',C:'项目 C',interview:'项目答辩',board:'概率白板题'};
+const canResume=key=>owners.has(key)||sessions.has(key)||Object.hasOwn(standalone,key)||Object.hasOwn(studyPages,key);
 function migrate(old){
  const fresh=empty();
  if(typeof old.dark==='boolean')fresh.dark=old.dark;
@@ -105,6 +108,13 @@ try{
    if(!record(data)||['notes','done','pins','answers','due','recheck'].some(k=>k in data&&!record(data[k])))throw Error();
    state=recent===null?migrate(data):Object.assign(empty(),data);
    if(!Object.hasOwn(data,'recheck'))state.recheck=oldChecks(state);
+   else if(!data.reviewRevision){
+     // 只补本次改动，不恢复已核对过的其他项目。
+     const checks=oldChecks(state);
+     for(const id of ['panel2','pair3','train2','coding3','codeM2','codeR3'])if(checks[id])state.recheck[id]=true;
+   }
+   const start=moved.get(state.started)||state.started;
+   state.started=typeof start==='string'&&start.startsWith('#')&&canResume(start.slice(1))?start:undefined;
    if(savedRaw===null)save();
  }
 }catch{offline='无法读取原记录，已停止写入以免覆盖。'}
@@ -143,8 +153,9 @@ function rail(){
 }
 function home(){
  const last=chapterBy(state.last), has=!!state.started;
- const resume=sessions.get(state.started?.slice(1))?.title||standalone[state.started?.slice(1)]||last?.num;
- const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？自己核对选股账本、训练模型，再算误停的代价。QR 与量化 ML 主线预计 79 小时，做市和期权选读。')}<div class="actions">${href(has?state.started:'#setup',has?'继续学习'+(resume?' · '+resume:'')+'　→':'环境与空白包　→','solid')+href('#fast','第一周 12 小时','outline')+href('#lunch','随机午读','outline')+href('#routes','全书用时与路线','outline')}</div></div>
+ const key=state.started?.slice(1);
+ const resume=sessions.get(key)?.title||standalone[key]||studyPages[key]||last?.num;
+ const hero=`<div class="hero"><div>${head('QUANTITATIVE FINANCE　/　中文实战教材','量化研究，从一笔账开始','100 笔交易赢了 60 笔，为什么还亏钱？自己核对选股账本、训练模型，再算误停的代价。QR 与量化 ML 主线预计 79 小时，做市和期权选读。')}<div class="actions">${href(has?state.started:'#setup',has?'继续学习'+(resume?' · '+resume:'')+'　→':'环境与空白包　→','solid')+href('#map',courseMap.icon+'全书思维导图','outline open-map')+href('#fast','第一周 12 小时','outline')+href('#lunch','随机午读','outline')+href('#routes','全书用时与路线','outline')}</div></div>
  <a class="teaser" href="#sample"><div class="flex"><small>实战试做　/　45 分钟</small><span>↗</span></div><div class="tiles" aria-hidden="true">${Array.from({length:21},(_,i)=>{let row=Math.floor(i/7),col=i%7;return '<i class="'+(col===3?'mid':col>=row&&col<row+5?'yes':'')+'"></i>'}).join('')}</div><b>100 个五日窗口，<br>真有 100 份独立证据吗？</b><small>第 4 章　·　复核一份回测周报</small></a></div>`;
  const opts={all:'全部',intro:'数学基础',R:'研究主线',M:'量化 ML',T:'交易与做市',D:'定价'};
  const changes=Object.keys(state.recheck).length?href('#review','查看旧版记录与修订项 →','record'):'';
@@ -175,7 +186,7 @@ function feedback(c) {
  });
 }
 function note(c){
- return `<label for="note">用本章结果写下判断</label><textarea id="note" rows="5" placeholder="我的建议、关键数字、哪条假设改变会让我改主意……">${escapeHTML(state.notes[c.n]||'')}</textarea><div class="flex"><small>草稿保存在当前浏览器</small><button class="minor" data-export="${c.n}">导出本章记录 ↓</button></div>`
+ return `<label for="note">用本章结果写下判断</label><textarea id="note" rows="5" placeholder="我的建议、关键数字、哪条假设改变会让我改主意……"></textarea><div class="flex"><small>草稿保存在当前浏览器</small><button class="minor" data-export="${c.n}">导出本章记录 ↓</button></div>`
 }
 function pager(c){
  const track=chapters.filter(t=>t.role===c.role), i=track.indexOf(c);
@@ -221,9 +232,14 @@ function markButtons(){
    })
  }
 }
+function bindDraft(el,id){
+ // 直接赋值，避免 HTML 解析器吞掉笔记的第一个换行。
+ el.value=state.notes[id]||'';
+ el.oninput=()=>{state.notes[id]=el.value;save()};
+}
 function setReader(c){
  feedback(c); progress(c);if(c!==foundation)mountLab(c.n);
- if($('#note'))$('#note').oninput=e=>{state.notes[c.n]=e.target.value;save()};
+ if($('#note'))bindDraft($('#note'),c.n);
  $('#choose').onchange=e=>{location.hash='ch'+e.target.value};
  $('#chapMenu').onclick=e=>{let v=$('.navwrap').classList.toggle('opened');e.target.setAttribute('aria-expanded',v);e.target.textContent=v?'收起目录 −':'本章目录 ＋'};
 }
@@ -247,7 +263,7 @@ const blankPack=()=>download('quant-blank.zip',guide.packs.blank,'空白包 · �
 function workshop(w){
  const next={basics:['chR1','第 1 章'],panel:['chR3','第 3 章'],execution:['A','项目 A'],
    pair:['factors','月度归因'],factors:['chM1','M1'],train:['chM2','M2'],monitor:['board','概率白板'],coding:['interview','项目答辩']}[w.slug];
- const noteField=(id,text)=>`<label class="draft">${text}<textarea rows="3" data-draft="${id}">${escapeHTML(state.notes[id]||'')}</textarea></label>`;
+ const noteField=(id,text)=>`<label class="draft">${text}<textarea rows="3" data-draft="${id}"></textarea></label>`;
  const sections=w.units.map((u,i)=>`
    <section class="unit" id="${u.id}">
     <div class="flex"><a class="label" href="#${u.id}">${i+1} / 3　·　小节链接</a><button data-pin="${u.id}">收藏</button></div>
@@ -270,7 +286,7 @@ function screenPage(){
  return layout(standalone.screen,`${blankPack()}
   <div class="text">${guide.screen}</div>
   ${earlierDraft('screen')}<label class="draft">本机记录 · 用时、失败用例、提示级别、四项分数
-  <textarea rows="4" data-draft="screen" placeholder="日期 / 首测或复测 / 正确性、时间隔离、调试、解释各 0–2 分">${escapeHTML(state.notes.screen||'')}</textarea></label>
+  <textarea rows="4" data-draft="screen" placeholder="日期 / 首测或复测 / 正确性、时间隔离、调试、解释各 0–2 分"></textarea></label>
   <div class="jump">${href('#fast','快速路线')+href('#quick','完成小交付')+href('#interview','项目答辩')}</div>`,
   '闭卷 40 分钟 · 计入四笔机会的 3 小时','screen');
 }
@@ -282,7 +298,7 @@ function fastPage(){
  <section id="quick" class="area">
   <h2>四笔机会 · 3 小时独立交付</h2>
   <div class="text">${q.prompt}</div>
-  ${earlierDraft('quick')}<label class="draft">预判、失败用例与独立验算（仅本机保存）<textarea rows="4" data-draft="quick">${escapeHTML(state.notes.quick||'')}</textarea></label>
+  ${earlierDraft('quick')}<label class="draft">预判、失败用例与独立验算（仅本机保存）<textarea rows="4" data-draft="quick"></textarea></label>
   ${blankPack()}<div class="text">${q.task}</div>
   <details class="solution"><summary>验算后核对账本和反例</summary><div class="text">${q.solution}</div></details>
   <details class="reference"><summary>AI 生成参考实现</summary><p>另解压到新目录，进入参考包根目录运行 <code>python practice/check_quick.py --reference</code>。不加参数会检查空白文件。</p>${download('quant-reference.zip',guide.packs.reference,'参考包')}<div class="text">${q.reference}</div></details>
@@ -330,7 +346,7 @@ function practice(){
  ${guidePage('interview','项目汇报与追问 · 约 '+hours('interview')+' 小时')}`,'准备笔试时练基础题、诊断和白板题。准备技术面时，从一段能运行的代码讲到一个能被反驳的结论。')
 }
 function review(){
- const entries=Object.entries(state.due).sort((a,b)=>a[1]-b[1]);
+ const entries=Object.entries(state.due).filter(([n])=>chapterBy(n)||Object.hasOwn(standalone,n)).sort((a,b)=>a[1]-b[1]);
  const wrong=chapters.flatMap(c=>c.quiz.flatMap((q,i)=>{const answer=state.answers[q.key];return answer!=null&&q.correct!==answer?[href('#quiz'+c.n,c.num+'　'+q.q,'record')]:[]}));
  const pins=lessons.filter(r=>state.pins[r.id]).map(r=>href('#s'+r.id,r.id+'　'+r.question,'record'));
  const notes=chapters.filter(c=>state.notes[c.n]).map(c=>href('#work'+c.n,c.num+'　'+c.title,'record'));
@@ -405,8 +421,8 @@ function showResults(){
 }
 function openSearch(){showResults();if(!search.open)search.showModal();input.focus();input.select()}
 $('#find').onclick=openSearch;$('#close').onclick=()=>search.close();input.oninput=showResults;
-input.onkeydown=e=>{if(e.key==='Enter')$('#results a')?.click()};
-let active='',chapter=null;
+input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)$('#results a')?.click()};
+let active='',chapter=null,closeMap=null;
 function focusSection(key){
  const el=document.getElementById(key);
  if(el?.tagName==='DETAILS')el.open=true;
@@ -418,7 +434,8 @@ function navigate(){
  let group='home';
  const ws=sessions.get(key);
  chapter=owners.get(key)||null;
- if(chapter)group='ch'+chapter.n;
+ if(key==='map')group='map';
+ else if(chapter)group='ch'+chapter.n;
  else if(ws)group='task-'+ws.slug;
  else if(key==='screen')group='screen';
  else if(['fast','quick','lunch'].includes(key))group='fast';
@@ -427,22 +444,25 @@ function navigate(){
  else if(['practice','tasks','interview','board'].includes(key)||Object.hasOwn(standalone,key))group='practice';
  else if(key==='review')group='review';
  if(active!==group||group==='home'||group==='review'){
-  $('#main').innerHTML=chapter?reader(chapter):ws?workshop(ws):({home,review,screen:screenPage,fast:fastPage,routes:routePage,project:projectPage,practice})[group]();
+  if(closeMap){closeMap();closeMap=null}
+  document.body.classList.toggle('mapping',group==='map');
+  $('#main').innerHTML=group==='map'?courseMap.page():chapter?reader(chapter):ws?workshop(ws):({home,review,screen:screenPage,fast:fastPage,routes:routePage,project:projectPage,practice})[group]();
+  if(group==='map')closeMap=courseMap.mount();
   if(chapter)setReader(chapter);
   if(group==='fast'){pickLunch();$('#redraw').onclick=()=>pickLunch(true)}
   if(ws||group==='fast'||group==='screen'){
     markButtons();
-    $$('[data-draft]').forEach(el=>el.oninput=()=>{state.notes[el.dataset.draft]=el.value;save()});
+    $$('[data-draft]').forEach(el=>bindDraft(el,el.dataset.draft));
   }
   enableCopy();
   active=group;
  }
  if(chapter){
-   state.last=chapter.n;state.started=location.hash;save();
+   state.last=chapter.n;
    $('.navwrap').classList.remove('opened');$('#chapMenu').textContent='本章目录 ＋';$('#chapMenu').setAttribute('aria-expanded','false');
    $$('.chapter-toc a').forEach(a=>a.classList.toggle('current',a.hash===location.hash));
  }
- if(ws||key==='quick'||key==='screen'){state.started=location.hash;save()}
+ if(canResume(key)){state.started=location.hash;save()}
  document.title=(chapter?chapter.title:$('#main h1').textContent)+' · Quant 求职实战';
  $$('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+(chapter?'home':ws||group==='screen'?'practice':group==='fast'?'routes':group)));
  if(key==='main')$('#main').focus();
@@ -500,6 +520,7 @@ document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
  if(search.open||e.target.matches('textarea,input,button,select')||e.altKey||e.metaKey||e.ctrlKey)return;
  if(e.key==='/'){e.preventDefault();openSearch()}
+ if(e.target.closest('.scrolltable,pre,math,[contenteditable]'))return;
  if(chapter&&e.key==='ArrowLeft')location.hash=$('.pager a:first-child').hash;
  if(chapter&&e.key==='ArrowRight')location.hash=$('.pager a:last-child').hash;
 });

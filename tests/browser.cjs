@@ -67,6 +67,11 @@ async function regression() {
       await p.locator('#today a').waitFor();
       await p.waitForTimeout(80);await capture('lunch');
       assert.equal(await p.locator('#lunchtime li a').count(),12);
+      if(width===390){
+        await p.setViewportSize({width:375,height:812});
+        assert.ok(await p.locator('#lunchtime').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+        await p.setViewportSize({width:390,height:846});
+      }
       const pick=()=>p.locator('#today a').getAttribute('href');
       const previous=await pick();
       await p.locator('#redraw').click();
@@ -215,7 +220,7 @@ async function regression() {
       await p.waitForURL('**#data');
       assert.equal(await p.locator('#data a[href^="https://mba.tuck.dartmouth.edu/"]').count(),1);
       const stats=await p.evaluate(async()=>{
-        const issues=[], links=new Set(), ids=new Set(['home','routes','project','practice','review','main','method','roles','hours','first','interview','index','sample','solution','A','B','C']);
+        const issues=[], links=new Set(), ids=new Set(['home','map','routes','project','practice','review','main','method','roles','hours','first','interview','index','sample','solution','A','B','C']);
         function check(key){
           document.querySelectorAll('details').forEach(e=>e.open=true);
           if(document.documentElement.scrollWidth>innerWidth+2)issues.push([key,'page overflow',document.documentElement.scrollWidth]);
@@ -415,6 +420,35 @@ async function regression() {
         assert.equal(await p.locator('#results a[href="#sM1.4"]').count(),0);
         await p.locator('#close').click();
         console.log('旧读数与复测分开、逐项确认、笔记和导出、搜索隐藏答案通过');
+        // 上一版本已经核对过的项目保持已核对。失效的续读位置不影响其他记录。
+        await p.goto(url+'#home');
+        await p.evaluate(()=>localStorage.setItem('quantzh.reader.3', JSON.stringify({
+          started:3,notes:{R3:'保留旧笔记'},done:{panel2:true,pair3:true,'6.2':true},recheck:{}
+        })));
+        await p.reload();
+        await p.locator('.hero a[href="#setup"]').waitFor();
+        await p.goto(url+'#s3.1');
+        assert.equal(await p.locator('#note').inputValue(),'保留旧笔记');
+        await p.locator('.scrolltable').first().focus();
+        await p.keyboard.press('ArrowRight');
+        await p.waitForTimeout(75);
+        assert.equal(p.url(),url+'#s3.1');
+        await p.locator('#note').fill('\n\n这是正文');
+        await p.reload();
+        assert.equal(await p.locator('#note').inputValue(),'\n\n这是正文');
+        const updated=await p.evaluate(()=>JSON.parse(localStorage.getItem('quantzh.reader.3')));
+        assert.deepEqual(updated.recheck,{panel2:true,pair3:true,codeR3:true});
+        await p.locator('#find').click();
+        await p.locator('#keywords').fill('信号');
+        await p.locator('#results a').first().waitFor();
+        await p.locator('#keywords').dispatchEvent('keydown',{key:'Enter',isComposing:true});
+        assert.ok(await p.locator('#keywords').isVisible());
+        await p.locator('#close').click();
+        await p.goto(url+'#A');
+        await p.locator('#A').waitFor();
+        await p.goto(url+'#home');
+        await p.locator('.hero a[href="#A"]').waitFor();
+        console.log('续读、笔记首行、表格方向键和中文输入法通过');
       }
       assert.deepEqual(errors,[]);
       if(stats.issues.length)process.exitCode=1;

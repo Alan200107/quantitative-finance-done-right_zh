@@ -36,7 +36,7 @@ python practice/check_panel.py
 
 **30 分钟 · `asof_reports(grid, reports)`**
 
-给每个决策键加 `known_at`、`value` 两列。每只股票只有一个指标、一个归属期，版本按可用时间依次更新，无并列。取 `released` 与 `received` 的较晚者作为可用时间。在同股中，找严格早于 `cutoff` 的最近一版。没有版本也保留决策。
+给每个决策键加 `known_at`、`value` 两列。每只股票只有一个指标、一个归属期，版本按可用时间依次更新，无并列。先从财报表剔除 `released` 或 `received` 缺失的快照，再取两者的较晚者作为可用时间。直接用 `max(axis=1)` 默认会跳过缺失的时间，可能提前放行修订值。在同股中，找严格早于 `cutoff` 的最近一版。没有版本也保留决策。
 
 普通等值连接只会找到恰好相同的时刻。用 `pd.merge_asof` 向过去查，自己决定 `left_on`、`right_on`、`by` 和 `allow_exact_matches`。遇到 “keys must be sorted” 时，先检查两张表各自的时间列在**全表**是否递增。排序时把股票代码放在最前面，换股处时间可能倒退。
 

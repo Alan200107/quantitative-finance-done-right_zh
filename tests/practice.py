@@ -108,12 +108,15 @@ def monthly_data(folder):
     print("离线月表取数、单位、校验值与拒绝错表、重复月、缺月、缺失值通过")
 
 
-def check_starters(student, reference, screen):
+def check_starters(student, reference, screen, dev=False):
     checks = unescape(screen.split('<pre class="python"><code>')[1].split('</code>')[0])
     (student/"screen_check.py").write_text(checks, encoding="utf-8")
     for name in TASKS:
         path = f"practice/check_{name}.py"
-        run(student, path, missing=True)
+        if dev and name == "monitor":
+            run(student, "-c", MOCK_MONITOR + "\nimport monitor\ncheck_path(monitor)", missing=True)
+        else:
+            run(student, path, missing=True)
         run(student, path, "--reference", rejects="参考")
         if name in ("basics", "coding", "factors", "train", "monitor"):
             run(student, "-O", path, rejects="PYTHONOPTIMIZE")
@@ -146,26 +149,72 @@ runpy.run_path('practice/check_factors.py', run_name='__main__')
     print("封卷核对通过，能拒绝错版快照和漏写的归因函数")
 
 
-def validate(work, packs, project, screen):
+MOCK_MONITOR = """
+import sys
+sys.path.insert(0, 'practice')
+import cases, pandas as pd
+# 仅用同样的日历，所有结果手造。入选者全输，第一批成熟后暂停。
+cases.paper = lambda: pd.DataFrame([
+    dict(day=d, asset=a, maturity=d+6, p=.84 if a in 'AB' else .4,
+         chosen=a in 'AB', win=int(a in 'CD'))
+    for d in cases.TEST for a in 'ABCD'])
+from check_monitor import check_path
+"""
+
+
+def mock_ledger(folder):
+    # 两本零净收益账。期内收益率不变的入金和均值不变的错列换手都应拒绝。
+    rows = [dict(rule=r, split="test", entry=t, exit=t+5, initial_nav=1e6, end_nav=1e6,
+                 gross_bp=1.5, trading_bp=1.5, borrow_bp=0, net_bp=0, turnover=1)
+            for r in ("sector", "global") for t in range(321, 636, 5)]
+    def check(data, reason=None):
+        with (folder/"mock.csv").open("w", newline="") as file:
+            out = csv.DictWriter(file, fieldnames=rows[0])
+            out.writeheader()
+            out.writerows(data)
+        return run(folder, "practice/check_pair.py", "--ledger", "mock.csv", rejects=reason)
+    assert "63 期" in check(rows)
+    check(rows[:-1]+[dict(rows[-1], initial_nav=1.1e6, end_nav=1.1e6)], "期初净值衔接")
+    check([dict(rows[0], turnover=.5), dict(rows[1], turnover=1.5)]+rows[2:], "逐期换手")
+    print("手造 63 期账本通过，拒绝中途入金与相互抵消的换手错误")
+
+
+def validate(work, packs, project, screen, dev=False):
     assert set(packs) == {"blank", "reference"}
     student, reference = work/"blank", work/"reference"
     unpack(packs["blank"], student, False)
     unpack(packs["reference"], reference, True)
-    check_starters(student, reference, screen)
+    check_starters(student, reference, screen, dev)
     assert project == (ROOT/"projects/A.py").read_bytes()
     for folder in (student, reference):
         (folder/"A.py").write_bytes(project)
         run(folder, "A.py", "--dev")
         assert not (folder/"results_A/ledger.csv").exists()
     for name in TASKS:
+        if dev and name == "monitor":
+            out = run(student, "-c", MOCK_MONITOR + "\nimport monitor\ncheck_path(monitor)")
+            assert "首次暂停 866" in out
+            assert out == run(reference, "-c", MOCK_MONITOR + "\nfrom answers import monitor\ncheck_path(monitor)")
+            print("手造监控记录、校准、标签成熟与未来扰动通过")
+            continue
+        if dev and name == "pair":
+            mock_ledger(student)
+            path = "practice/check_pair.py"
+            assert run(student, path) == run(reference, path, "--reference")
+            continue
         if name == "pair":
             for folder in (student, reference):
                 run(folder, "A.py")
         path = f"practice/check_{name}.py"
         args = EXTRA.get(name, ())
         if name == "train":
-            dev = run(student, path)
-            assert "开发期锁定" in dev and "0.27121419" not in dev, dev
+            report = run(student, path)
+            assert "开发期锁定" in report and "0.27121419" not in report, report
+            if dev:
+                assert "0.18917898" in report and "0.65625" in report, report
+                assert report == run(reference, path, "--reference")
+                print("四折开发期训练通过")
+                continue
         output = run(student, path, *args)
         assert all(token in output for token in EXPECTED[name]), output
         assert output == run(reference, path, "--reference", *args), name
@@ -177,7 +226,7 @@ def validate(work, packs, project, screen):
     report = run(student, "practice/factors.py")
     assert "120 个月" in report and report == run(reference, "practice/answers/factors.py")
     monthly_data(student)
-    print("学生入口与参考入口结果一致，项目 A 的开发行情、留出账本和模拟因子报告通过")
+    print("学生入口与参考入口结果一致", "未生成 A、C 留出期结果" if dev else "含留出账本与监控试验")
 
 
 if __name__ == "__main__":
@@ -186,4 +235,7 @@ if __name__ == "__main__":
     page = (ROOT/"index.html").read_text(encoding="utf-8")
     _, guide, files = json.JSONDecoder().raw_decode(page.split("const [parts,guide,files]=", 1)[1])[0]
     with TemporaryDirectory() as tmp:
-        validate(Path(tmp), guide["packs"], b64decode(files["A.py"], validate=True), guide["screen"])
+        if sys.argv[1:] not in ([], ["--dev"]):
+            raise SystemExit("用法 python tests/practice.py [--dev]")
+        validate(Path(tmp), guide["packs"], b64decode(files["A.py"], validate=True),
+                 guide["screen"], dev="--dev" in sys.argv)

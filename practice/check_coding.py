@@ -20,7 +20,8 @@ else:
 
 def check():
     if args.task in (None, "1"):
-        rows = [("A",2,3,1,7),("A",4,6,2,9),("B",5,3,1,6),("C",8,9,1,0)]
+        rows = [("A",2,3,1,7),("A",4,6,2,9),("B",5,3,1,6),("C",8,9,1,0),
+                ("C",7,8,2,3)]  # 旧版更晚收到，截止 10 时仍须保留新版。
         for t in range(2,11):
             oracle = {}
             for a in "ABC":
@@ -39,6 +40,11 @@ def check():
     if args.task in (None, "3"):
         assert student.false_stop(0.,5)==(1.,1.)
         assert student.false_stop(1.,5)==(0.,0.)
+        # 罕见误停。按首次触发批次相加，绕开接近 1 的两个数相减。
+        rare, five = student.false_stop(.999, 5)
+        assert math.isclose(rare, 1.66304733453274e-22, rel_tol=1e-10)
+        assert math.isclose(five, sum(rare*(1-rare)**j for j in range(5)), rel_tol=1e-10), \
+            "极小概率被舍入成零，试按首次触发的批次分别求概率再相加"
         rng = Random(11)
         q,any_stop = student.false_stop(.8,5)
         trials = 12000

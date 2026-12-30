@@ -30,7 +30,7 @@ $$
 
 ### 4.3 七天滚出三行，哪一天影响最大？
 
-**周报手算。** 固定本金下，七天的净损益依次为 2、−1、3、0、−2、4、1 bp。每天向前滚动一天，算出三个五日和与均值。若只把第 3 天的损益加 1 bp，均值会变多少？改动第 1 天呢？
+**周报手算。** 固定本金下，七天的净损益依次为 2、−1、3、0、−2、4、1 bp。窗口依次覆盖第 1 至 5、2 至 6、3 至 7 天，算出三个五日和与均值。若只把第 3 天的损益加 1 bp，均值会变多少？改动第 1 天呢？
 
 <details><summary>核对手算 · 从每一天出现的次数推到均值方差</summary>
 
@@ -90,7 +90,7 @@ $$
 
 ## 动手实现
 
-这是[周报](#sample)的参考代码。`python3 core04.py` 复现模拟数据，`python3 core04.py daily_pnl.csv` 读取下载的表。两种命令都可加 `--window 1`，此时方差比应为 1。若在副本中删掉第 104 天、重复一天或把损益改成 `nan`，程序应拒绝读表。
+这是[周报](#sample)的参考代码。脚本与表下载至同一目录后，在该目录运行 `python3 core04.py` 复现模拟数据，或用 `python3 core04.py daily_pnl.csv` 读取下载的表。在仓库根目录读表则运行 `python3 examples/core04.py projects/audit/daily_pnl.csv`。加 `--window 1` 时方差比应为 1。若在副本中删掉第 104 天、重复一天或把损益改成 `nan`，程序应拒绝读表。
 
 ```python
 import argparse
@@ -181,6 +181,6 @@ if __name__ == "__main__":
 
 **如果每天仓位会变，还能这样数吗？**
 
-若每个窗口乘预先固定的仓位，先将覆盖同一天的仓位相加，再平方。多空可能抵消。若仓位来自历史行情，必须核查实际损益的依赖结构。
+设第 $i$ 个窗口在第 $j$ 天对同一笔日收益的仓位为 $w_{ij}$，窗口外记零。仓位预先固定、日收益独立同方差时，把公式里的 $c_j$ 换成 $\sum_i w_{ij}$，再平方。比如同日一多一空、仓位等大，这一天的冲击就抵消了。若仓位由先前行情动态决定，须另查实际损益的依赖结构。
 
 > I would pair the models by date and asset, then check dependence across dates. The overlap correction depends on how the positions enter each observation.

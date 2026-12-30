@@ -83,6 +83,10 @@ def replay(rows, model):
     for r in rows:
         by_day.setdefault(r["day"], []).append(r)
     for t, day in sorted(by_day.items()):
+        if len(day) != 4 or {r["asset"] for r in day} != set("ABCD"):
+            raise ValueError(f"第 {t} 日应有 A、B、C、D 各一笔，检查重复或漏行")
+        if any(r[model] is None or not 0 <= r[model] <= 1 for r in day):
+            raise ValueError(f"第 {t} 日的预报须为 0 到 1 之间的概率")
         while waiting and waiting[0][0] <= t:
             maturity, ready = waiting.pop(0)
             assert all(r["maturity"] <= t for r in ready)
@@ -94,7 +98,6 @@ def replay(rows, model):
                 gap = (predicted - wins)/len(ready)
                 alerts.append((t, maturity, gap, pnl))
                 paused = True
-        assert len(day) == 4
         ranked = sorted(day, key=lambda r: (-r[model], r["asset"]))
         for i, r in enumerate(ranked):
             selected = int(i < 2)

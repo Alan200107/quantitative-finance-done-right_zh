@@ -75,7 +75,9 @@ def groups(z):
 
 
 def weights(z, neutral=True, rng=None):
-    """同分以代码升序排在前，首名做空、末名做多。全组同分时保留该组预算。"""
+    """同分按代码升序。组内同分空置该组预算，全市场用相同总敞口在全部合格股中排序。"""
+    if any(a not in ASSETS or v is None or not math.isfinite(v) for a, v in z.items()):
+        raise ValueError("请先检查证券代码与得分，缺信号的股票不参与排序")
     w = dict.fromkeys(ASSETS, 0.0)
     buckets = groups(z)
     if not buckets:
@@ -118,13 +120,19 @@ def rank_ic(x, y):
     return sum(i*j for i, j in zip(a, b))/math.sqrt(sum(i*i for i in a)*sum(j*j for j in b))
 
 
+def opening(p, day, asset):
+    if (day, asset) not in p:
+        raise ValueError(f"缺少第 {day} 日 {asset} 的开盘价，停止核账，不能按未来有无报价重选")
+    return p[day, asset][0]
+
+
 def day_report(p, t):
     z = scores(p, t)
     by_sector = groups(z)
     ids = [a for g in by_sector for a in g]
     # 未来收益只供评价。缺成交价立即报错，绝不按未来可得性重新选股。
     exit_day = t + 1 + HOLD
-    y = {a: (p[exit_day, a][0]/p[t+1, a][0]-1)*BPS for a in ids}
+    y = {a: (opening(p, exit_day, a)/opening(p, t+1, a)-1)*BPS for a in ids}
     def ic(g):
         return rank_ic([z[a] for a in g], [y[a] for a in g])
     valid = [ic(g) for g in by_sector if ic(g) is not None]
@@ -153,18 +161,21 @@ def simulate(p, dates, neutral=True, fee_mult=1, rng=None, positions=None):
         for a in ASSETS:
             if not w[a] and not shares.get(a):
                 continue
-            entry, exit_price = p[t+1, a][0], p[exit_day, a][0]
+            entry = opening(p, t+1, a)
+            # 调仓时已平掉的旧仓，无需再等五天后的报价。
+            exit_price = opening(p, exit_day, a) if w[a] or (exit_day, a) in p else None
             old_units = shares.get(a, 0)
             before = old_units*entry
             target = old_nav*w[a]
             units = target/entry
             delta = target-before
             cash -= delta
-            gross += units*(exit_price-entry)
+            if units:
+                gross += units*(exit_price-entry)
+                new[a] = units
             turnover += abs(delta)
             short += max(0, -target)
-            new[a] = units
-            if last_period:
+            if last_period and units:
                 cash += units*exit_price
                 liquidation += abs(units*exit_price)
             if positions is not None:
@@ -174,7 +185,7 @@ def simulate(p, dates, neutral=True, fee_mult=1, rng=None, positions=None):
         borrow = short*BORROW*HOLD/BPS
         cash -= cost+borrow
         shares = {} if last_period else new
-        nav = cash + sum(q*p[exit_day, a][0] for a, q in shares.items())
+        nav = cash + sum(q*opening(p, exit_day, a) for a, q in shares.items())
         assert math.isclose(nav, old_nav+gross-cost-borrow, abs_tol=1e-6)
         if nav <= 0:
             raise ValueError("账户净值非正")
@@ -205,6 +216,8 @@ def drawdown(rows):
 
 def interval(values):
     """每次循环抽取连续四期，拼满原长度。比较两种规则时先逐期相减。"""
+    if not values or not all(map(math.isfinite, values)):
+        raise ValueError("区间估计需要非空且有限的逐期收益")
     rng = Random(SEED+1)
     means = []
     n = len(values)
@@ -358,7 +371,7 @@ def write_contract(folder, last_signal):
 
 - market.csv 按模拟交易日和证券编号记录开收盘价，日期从零开始，编号首字母是行业。D4 在第 45 日上市。收盘价须等到 close_available_day 才可使用。无分红、拆分、退市或停牌。
 - daily_ic.csv 按每日信号记录排名相关与毛收益。用当日和 20 日前已发布的收盘价打分，缺任一端点就排除。收益从次日开盘算到第六日开盘。本次最后一条每日信号在第 {last_signal} 日。开发期必须在第 {TEST} 日前退出，最后可用第 {DEV_END} 日信号。完整输出把第 {DEV_END+1} 至 {TEST-1} 日信号标为 purged，仅用于排错。
-- 每个合格行业至少两只股票。行业内按分数升序排，同分按代码升序，空首只、多末只。多空各一倍净值，按合格行业等分，全组同分则空置该组预算。全市场按相同总预算和数量选股。
+- 每个合格行业至少两只股票。行业内按分数升序排，同分按代码升序，空首只、多末只。多空预算各一倍净值，按合格行业等分，全组同分则空置该组预算。全市场对照匹配实际多空总敞口和持股数，在全部合格股票中排序，包括组内同分的行业。
 - ledger.csv 每隔五日换仓。开发段和留出段分别从第 {START} 日和第 {TEST} 日信号开始，各以 100 万空仓启动，段末清仓。按交易前净值定目标，假设按开盘价足额成交，允许分数股。缺少必要开盘价即终止，不按事后成交条件重选。
 - 每元成交收 {FEE} bp 费用和 {SLIP} bp 滑点，按期初空头名义每天收 {BORROW} bp 借券费，假设借券充足、现金与融资利率为零。turnover 含末期额外清仓，exit_turnover 是其中的清仓部分。target_net、target_gross 和 sector_A 至 sector_D 记录目标敞口，期间实际权重会漂移。
 - positions.csv 只列旧仓或新仓非零的证券。entry、exit 在这里是开盘价，在 ledger.csv 里是日期。traded_cash_signed 为带符号调仓额，正为买入。期末现金等于期初现金减去带符号调仓额、费用、借券费和清仓额。清仓额为 liquidation_shares 乘退出价，求交易费用时按每笔绝对值计。

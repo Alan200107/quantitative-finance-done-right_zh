@@ -16,7 +16,7 @@ def fit_predict(history, query, name):
 def metrics(rows, name):
     """返回 (全体 Brier, 覆盖率, 全部机会平均净 bp)，都不取整。"""
     validate_scores(rows, name)
-    # rows[name] 是该模型概率。同分按 asset 升序，每天只做两笔。
+    # 只在排名时用 rows[name].round(10)。同分按 asset 升序，每天只做两笔。
     raise NotImplementedError("给每个模型单独排队")
 
 

@@ -1,0 +1,161 @@
+// 离线运行 node tests/map.cjs，CHROME_PATH 可指定本机 Chrome。
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+
+async function check(page, width) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(5000);
+  const at = id => page.locator('[id="' + id + '"]');
+  const node = key => page.locator('#map .map-node[data-path="' + key + '"]');
+  const hit = el => width < 700 ? el.tap() : el.click();
+  const reset = async () => {
+    await hit(at('mapReset'));
+    await page.waitForFunction(() => document.querySelectorAll('#map .map-node').length === 8);
+    assert.equal(await node('0').getAttribute('aria-expanded'), 'true');
+  };
+  await page.goto(url);
+  await hit(page.locator('.hero a[href="#map"]'));
+  await at('mapCanvas').waitFor();
+  const { root, topics, units } = await page.evaluate(() => ({
+    root: guide.map, topics: lessons.map(r => 's' + r.id), units: tasks.map(u => u.id)
+  }));
+  assert.equal(root.children.length, 7);
+  assert.equal(topics.length, 75);
+  assert.equal(units.length, 24);
+  const branches = [], leaves = [];
+  function visit(item, key) {
+    assert.ok(item.title.trim(), key);
+    if (item.children) {
+      assert.ok(item.children.length && !item.target, key);
+      branches.push(key);
+      item.children.forEach((child,i) => visit(child, key + '.' + i));
+    } else {
+      assert.ok(item.target && !item.target.startsWith('#'), key);
+      leaves.push([key, item.target]);
+    }
+  }
+  visit(root, '0');
+  const targets = new Set(leaves.map(([,id]) => id));
+  for (const id of [...topics, ...units]) assert.ok(targets.has(id), '导图缺少 #' + id);
+
+  await reset();
+  await hit(at('mapFit'));
+  const zoom = () => at('mapZoom').evaluate(el => parseFloat(el.textContent));
+  const z = await zoom();
+  assert.ok(z > 0);
+  await hit(at('mapPlus'));
+  const larger = await zoom();
+  assert.ok(larger > z, '放大后百分比应增加');
+  await hit(at('mapMinus'));
+  assert.ok(await zoom() < larger, '缩小后百分比应减少');
+  await hit(at('mapFit'));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if (width===390) {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type,touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    const initial = await zoom();
+    await send('touchStart',[{x:135,y:385,id:1},{x:245,y:385,id:2}]);
+    await send('touchMove',[{x:95,y:345,id:1},{x:285,y:425,id:2}]);
+    await send('touchEnd',[]);
+    await page.waitForFunction(n=>parseInt(document.querySelector('#mapZoom').textContent)>n,initial);
+    await reset();
+    const before = await node('0.2').boundingBox(), x=before.x+20, y=before.y+20;
+    await send('touchStart',[{x,y,id:1}]);
+    await send('touchMove',[{x:x-70,y:y+55,id:1}]);
+    await send('touchEnd',[]);
+    const after = await node('0.2').boundingBox();
+    assert(Math.abs(after.x-before.x+70)<2 && Math.abs(after.y-before.y-55)<2);
+    assert.equal(await node('0.2').getAttribute('aria-expanded'),'false','拖动不应展开节点');
+    await cdp.detach();
+    await reset();
+  }
+
+  // 不写死标题、层数或布局坐标，按实际树路径打开第 2.3 节。
+  const [leaf] = leaves.find(([,id]) => id === 's2.3');
+  const chain = branches.filter(key => leaf.startsWith(key + '.') && key !== '0');
+  const first = node(chain[0]);
+  await hit(first.locator('.map-toggle'));
+  assert.equal(await first.getAttribute('aria-expanded'), 'true');
+  await first.press('Space');
+  assert.equal(await first.getAttribute('aria-expanded'), 'false');
+  assert.equal(await node(leaf).isVisible(), false);
+  for (const key of chain) {
+    const arrow = await node(key).locator('.map-toggle').boundingBox();
+    assert.ok(arrow.x>=0 && arrow.x+arrow.width<=width+1,'箭头不可见 '+key);
+    if (await node(key).getAttribute('aria-expanded') !== 'true') await node(key).press('Enter');
+    assert.equal(await node(key).getAttribute('aria-expanded'), 'true', key);
+  }
+  await hit(at('mapFit'));
+  await hit(node(leaf));
+  await page.waitForURL('**#s2.3');
+  await hit(at('s2.3').locator('[data-read]'));
+  await hit(at('s2.3').locator('[data-pin]'));
+  await page.locator('#note').fill('离线导图核验 ' + width);
+  await page.goBack();
+  await at('mapCanvas').waitFor();
+  assert.equal(await node(leaf).count(),1,'回到导图时保留原分支');
+  if(width<700){
+    await hit(at('mapUp'));
+    assert.equal(await node(leaf).count(),0);
+  }
+  await reset();
+  await page.reload();
+  await at('mapCanvas').waitFor();
+  await page.goto(url + '#s2.3');
+  assert.equal(await page.locator('#note').inputValue(), '离线导图核验 ' + width);
+  for (const attr of ['read','pin'])
+    assert.equal(await at('s2.3').locator('[data-' + attr + ']').getAttribute('aria-pressed'), 'true');
+
+  if (width === 1360) {
+    await page.goto(url + '#map');
+    await reset();
+    // 各层的坐标随展开而变，逐支触发 DOM 点击并核对实际生成的子节点。
+    for (const key of branches) {
+      const button = node(key);
+      assert.equal(await button.evaluate(el => el.tagName), 'BUTTON', key);
+      if (await button.getAttribute('aria-expanded') === 'false') await button.evaluate(el => el.click());
+      await node(key + '.0').waitFor({state:'attached'});
+      for (const [child,id] of leaves.filter(([k]) => k.slice(0,k.lastIndexOf('.')) === key))
+        assert.equal(await node(child).evaluate(el => el.matches('a') && el.getAttribute('href')), '#' + id, child);
+    }
+    const count = leaves.length + branches.length;
+    assert.equal(await page.locator('#mapLines path').count(), count-1);
+    const overlaps=await page.locator('.map-node').evaluateAll(nodes=>{
+      const boxes=nodes.map(n=>({x:n.offsetLeft,y:n.offsetTop,w:n.offsetWidth,h:n.offsetHeight}));
+      return boxes.some((a,i)=>boxes.slice(i+1).some(b=>
+        a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h));
+    });
+    assert.equal(overlaps,false,'展开全部分支后不能相互覆盖');
+    await reset();
+    const routes = {home:'量化研究', routes:'全书用时', project:'实战项目', practice:'练习与模拟面试', review:'我的复习'};
+    for (const id of targets) {
+      await page.goto(url + '#' + id);
+      if (Object.hasOwn(routes,id)) {
+        await page.locator('main h1').filter({hasText:routes[id]}).waitFor();
+      } else {
+        await at(id).waitFor();
+      }
+      assert.equal(new URL(page.url()).hash, '#' + id);
+    }
+    console.log('已验证全部叶子', leaves.length, '个，实际路由', targets.size, '个，含 75 节正文与 24 节实作');
+  }
+  assert.deepEqual(errors, []);
+  console.log(width, '导图展开、键盘、缩放、复位与阅读记录回跳通过');
+}
+
+(async () => {
+  const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_PATH || undefined,
+    args:['--disable-background-networking']});
+  try {
+    for (const width of [1360,390,320]) {
+      const context = await browser.newContext({viewport:{width,height:width===1360?950:846},
+        offline:true, isMobile:width<700, hasTouch:width<700});
+      try { await check(await context.newPage(), width); }
+      finally { await context.close(); }
+    }
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode=1; });

@@ -44,12 +44,14 @@ def check_metrics(lab, rows):
         validate_scores(rows, name)
         wins = 0
         for _, day in rows.groupby("day"):
-            bets = sorted(day.to_dict("records"), key=lambda r: (-round(r[name], 10), r["asset"]))[:2]
+            # 匹配 Series.round(10) 的浮点舍入口径，Python 的内置 round 在中点可能不同。
+            bets = sorted(day.to_dict("records"), key=lambda r: (-np.round(r[name], 10), r["asset"]))[:2]
             wins += sum(r["win"] for r in bets)
         loss = mean((p-y)**2 for p, y in zip(rows[name], rows.win))
         net = (3*wins - 6*(len(rows)//2 - wins))/len(rows)
         result[name] = lab.metrics(rows.copy(), name)
-        np.testing.assert_allclose(result[name], (loss, 0.5, net), atol=1e-10, err_msg=name)
+        np.testing.assert_allclose(result[name], (loss, 0.5, net), atol=1e-10,
+                                   err_msg=name+" 核对全部机会分母、排名时的 Series.round(10) 与同分顺序")
     return result
 
 
@@ -84,6 +86,11 @@ def main(lab, test):
     check_opportunities(lab)
     tied = block.assign(**{m: 0.5 for m in MODELS}, win=block.asset.isin(["A", "B"]).astype(int))
     check_metrics(lab, tied.sample(frac=1, random_state=1))
+    # C 的原始概率略高于 B，经十位舍入同分。按代码选 B，漏掉唯一胜场 C。
+    edge = pd.DataFrame(dict(day=[606]*4, asset=list("ABCD"), win=[0, 0, 1, 0]))
+    for m in MODELS:
+        edge[m] = [.7, .5, .50000000005, .4]
+    check_metrics(lab, edge)
     print("同分排序与净额通过")
     out, winner = lab.walk_forward(dev.copy())
     keys = ["day", "asset"]

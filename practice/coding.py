@@ -5,7 +5,7 @@
 
 def revisions(rows, cutoff):
     """输入 (asset, published, received, version, value) 列表。仅两时间都严格
-    早于 cutoff 的行可见。每资产取最高可见版本。返回 {asset: value}，略过缺失。
+    早于 cutoff 的行可见。每资产取最高可见版本。返回 {asset: value}，无可见版本的资产不写入。
     同一资产版本唯一。期望 O(n) 时间。
     """
     raise NotImplementedError("题 1")

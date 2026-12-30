@@ -1,0 +1,104 @@
+.open-map{gap:7px}
+.open-map svg{width:18px;height:18px}
+@media(max-width:990px){nav{gap:13px}}
+@media(max-width:820px){nav a[href="#map"] span{display:none}nav{gap:10px}}
+@media(max-width:720px){nav{gap:4px}}
+@media(max-width:369px){nav a{font-size:12px}}
+body.mapping{background:#20242b;overflow:hidden}
+.mapping>.bar,.mapping>footer{display:none}
+#map{
+ --canvas:#20242b;--hair:#ffffff18;--quiet:#b4bccb;
+ height:100vh;height:100dvh;color:#f6f7fb;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ background:radial-gradient(circle,#b6c7f516 .85px,transparent 1px) center/24px 24px,var(--canvas)
+}
+#map svg{flex:none;display:block}
+#map a,#map button{color:inherit;-webkit-tap-highlight-color:transparent}
+#map :focus-visible{outline:3px solid #f1ce8a;outline-offset:4px}
+.map-top,.map-tools,.map-heading,.map-controls,.map-back,.map-reset,.map-hint{display:flex;align-items:center}
+.map-top,.map-tools{justify-content:space-between;gap:10px}
+.map-top{background:#1c2027;border-bottom:1px solid var(--hair);padding:0 27px;height:67px}
+.map-heading{gap:18px}
+.map-heading h1{font-size:18px;font-weight:620;letter-spacing:.01em}
+.map-back,.map-reset{gap:8px;font-size:14px;font-weight:520;line-height:1}
+#map .map-back{color:#c8cfdb;padding-right:18px;border-right:1px solid #ffffff2b;min-height:26px}
+#map .map-reset{background:#292e38;border:1px solid #ffffff1f;border-radius:9px;padding:10px 14px;color:#e5e8f0}
+.map-heading small{font-size:13px;color:var(--quiet);white-space:nowrap}
+.map-tools{padding:8px 26px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--canvas) 45%)}
+.map-controls{border-radius:12px;background:#2c313b;border:1px solid #ffffff1f;box-shadow:0 3px 10px #070e191c;padding:3px}
+.map-controls button{display:grid;place-items:center;min-width:40px;height:37px;border-radius:8px;line-height:1;font-size:14px}
+#map .map-controls button:disabled{opacity:.45}
+#mapZoom{min-width:58px;font-variant-numeric:tabular-nums}
+.map-controls i{height:18px;border-left:1px solid #ffffff21;margin:0 4px}
+.map-hint{font-size:13px;color:var(--quiet);gap:7px;line-height:1.6}
+.map-hint svg{color:#c7ceff}
+.map-hint .touch-tip{display:none}
+#mapUp{display:none}
+#mapCanvas{position:relative;overflow:hidden;overflow:clip;isolation:isolate;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+#mapCanvas.drag,#mapCanvas.drag *{cursor:grabbing}
+#mapBoard{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
+#mapLines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.map-node{
+ --edge:#abb7f4;--node:#404858;--rim:#aab5d235;
+ position:absolute;display:flex;align-items:center;text-align:left;gap:7px;min-height:44px;max-width:300px;width:max-content;
+ font-size:15px;font-weight:540;line-height:1.55;cursor:pointer;touch-action:none
+}
+.map-copy{display:flex;align-items:center;gap:11px;padding:11px 16px;border:1px solid var(--rim);border-radius:9px;background:var(--node);box-shadow:0 2px 5px #0b102217}
+.map-copy{text-wrap:balance}
+.map-copy .num{font:500 13px/1.3 var(--mono);letter-spacing:.015em;color:var(--edge);flex:none}
+@media(min-width:761px){button.map-node[data-depth="3"]{max-width:365px}}
+.map-node[data-depth="0"]{--node:#515574;--rim:#aeb3fe70;font-size:21px;font-weight:650;letter-spacing:.005em}
+.map-node[data-depth="0"] .map-copy{padding:15px 22px;border-radius:12px;white-space:nowrap;box-shadow:0 3px 15px #12131f40}
+.map-node[data-depth="0"] .map-copy svg{color:#dbe0ff}
+.map-node[data-depth="1"]{font-size:16px;font-weight:580;--node:#3e4857;--edge:#a7ccd5}
+.map-node[data-depth="1"] .map-copy{padding:11px 17px}
+.map-node[data-depth="1"][aria-expanded=true]{--node:#475467;--rim:#a8c1e576}
+.map-node[data-depth="2"]{--node:#344843;--edge:#add9c9;--rim:#9cdec435}
+.map-node[data-depth="3"]{--node:#344357;--edge:#b5d5f5;--rim:#a1bcdc42}
+.map-node[data-depth="4"]{--node:#48405a;--edge:#d2c3ff;--rim:#b6a1de47}
+.map-node[data-depth="5"],.map-node[data-depth="6"]{--node:#354846;--edge:#abdcc7}
+.map-node[href]{font-weight:450;max-width:316px}
+.map-node[href] .map-copy{padding:10px 14px}
+.map-node[href] svg{color:var(--edge)}
+.map-node[aria-expanded=true] .map-toggle svg{transform:rotate(180deg)}
+.map-toggle{display:grid;place-items:center;flex:0 0 23px;height:23px;border-radius:50%;background:var(--node);color:#f8faff;border:1px solid var(--rim)}
+.map-toggle svg{transition:transform .19s ease}
+.map-copy,.map-toggle{transition:filter .14s,border-color .14s}
+@media(hover:hover){
+ #map .map-controls button:hover:not(:disabled),#map .map-reset:hover{background:#414853}
+ #map .map-back:hover{color:white}
+ .map-node:hover .map-copy,.map-node:hover .map-toggle{border-color:var(--edge);filter:brightness(1.18)}
+}
+@media(max-width:760px){
+ .map-heading small{display:none}
+ .map-top{height:56px;padding-inline:14px}
+ .map-heading{gap:12px}
+ .map-heading h1{font-size:16px}
+ #map .map-back{padding-right:12px}
+ .map-back,.map-reset{font-size:13px;gap:5px}
+ #map .map-reset{padding:9px 10px}
+ .map-tools{padding:6px 14px max(14px,env(safe-area-inset-bottom))}
+ .map-hint .touch-tip{display:block}
+ .map-hint:has(#mapUp:not([hidden])) .touch-tip{display:none}
+ #mapUp:not([hidden]){display:flex;align-items:center;gap:6px;padding:9px 10px;font-size:14px;color:#e5e8f0;background:#292e38;border:1px solid var(--hair);border-radius:9px}
+ .map-hint .wide-tip,#map .map-hint>svg{display:none}
+ .map-hint{font-size:12px}
+ .map-node{max-width:min(275px,75vw)}
+ .map-node[href]{max-width:min(285px,78vw)}
+ .map-node[data-depth="0"] .map-copy{font-size:18px;padding:13px}
+ .map-node[data-depth="0"] .map-copy svg{display:none!important}
+ .map-node[data-depth="1"] .map-copy{padding:11px 12px}
+ .map-copy{gap:7px;padding:10px 12px}
+ .map-toggle{flex-basis:25px;height:25px}
+}
+@media(max-width:380px){
+ .map-back span{display:none}
+ .map-controls button{min-width:36px}
+ #mapZoom{min-width:48px}
+ .map-tools{gap:6px}
+}
+@media(max-height:490px){
+ .map-top{height:46px}
+ .map-tools{padding:0 12px 5px}
+ .map-controls button{height:32px}
+}
+@media(prefers-reduced-motion:reduce){.map-toggle svg{transition:none}}

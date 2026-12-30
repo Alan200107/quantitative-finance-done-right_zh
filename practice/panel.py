@@ -51,7 +51,8 @@ def sample():
 def asof_reports(grid, reports):
     """用 merge_asof 返回 day, asset, known_at, value，保留全部决策键。
 
-    known_at 取 released 与 received 中较晚者。只取同股严格早于 cutoff 的最后一版。
+    先丢弃 released 或 received 缺失的快照，known_at 取两者中较晚者。
+    只取同股严格早于 cutoff 的最后一版。
     每只股票按可用时间依次修订，无并列。无版本则时间、数值均缺失。
     """
     raise NotImplementedError("先实现 asof_reports，检查同刻和先入库的两种边界")

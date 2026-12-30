@@ -49,6 +49,12 @@ def check_reports(work):
     probe(v, 8, "B2", value=9)
     probe(v, 9, "B2", value=13, known_at=pd.Timestamp("2025-04-30 16:01Z"))
     probe(v, 11, "D4", value=90)
+    for col in ("released", "received"):
+        missing = reports.copy()
+        missing.loc[missing.value == 9, col] = pd.NaT
+        prior = check_keys(grid, work.asof_reports(grid.copy(), missing), ["known_at", "value"])
+        probe(prior, 4, "B2", value=7, known_at=pd.Timestamp("2025-04-18 16:00Z"))
+        probe(prior, 9, "B2", value=13)
     print("通过　严格时间、入库延迟、提前入库与同股版本")
 
 

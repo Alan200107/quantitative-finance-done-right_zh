@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+import mindmap
 
 ROOT=Path(__file__).resolve().parent
 def read(f):
@@ -181,11 +182,15 @@ def build():
     guide['legacy']=json.loads(read('source/legacy.json'))
     guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]
     assert len(guide['board'])==3
-    projects={f.name:binary(f) for f in sorted((ROOT/'projects').glob('*.py'))}
+    guide['map']=mindmap.tree(parts,guide)
+    output('MINDMAP.md',mindmap.markdown(guide['map']))
+    output('assets/map-preview.svg',mindmap.preview(guide['map']))
+    # 忽略学习者另存的脚本，只嵌入三份公开基准。
+    projects={name:binary('projects/'+name) for name in ('A.py','B.py','C.py')}
     blocks=render()
     book=re.sub(r'%%FRAG(\d+)%%',lambda m:dump(blocks[int(m[1])])[1:-1],dump([parts,guide,projects]))
-    page=read('assets/template.html').replace('/*STYLE*/',read('assets/site.css')).replace('/*CONTENT*/',book)
-    page=page.replace('/*SCRIPTS*/',read('assets/labs.js')+'\n'+read('assets/site.js'))
+    page=read('assets/template.html').replace('/*STYLE*/',read('assets/site.css')+'\n'+read('assets/map.css')).replace('/*CONTENT*/',book)
+    page=page.replace('/*SCRIPTS*/','\n'.join(read('assets/'+f+'.js') for f in ('labs','map','site')))
     assert '%%FRAG' not in page
     output('index.html',page)
     print(f'第 0 章 + 8 章研究主线 + 5 章岗位专题 · {len(blocks)} 个排版片段 · {len(page.encode())} 字节')

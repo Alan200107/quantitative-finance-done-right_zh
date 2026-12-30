@@ -64,6 +64,8 @@ def probability(informed, distance):
 
 
 def replay(events, policy, fee=FEE):
+    if not events:
+        raise ValueError("至少需要一条订单事件才能计算成交率")
     cash = inventory = peak = drawdown = max_abs = 0
     fills = informed_fills = blocked = markout = carry = 0
     mid = START

@@ -60,7 +60,7 @@ $$
 
 全市场组合多甲空丁，赚 $1-(-1)=2$ bp。同行组合每个行业净权重为零，但两笔都选错，合计 $(1-3-3+1)/2=-2$ bp。
 
-**项目 A 让对照组与同行组持股数相同。** 全市场改为多甲乙、空丙丁，每只权重绝对值为 0.5，合计 $(1+3+3+1)/2=4$ bp。
+**项目 A 让对照组与同行组持股数相同。** 全市场改为多甲乙、空丙丁，每只权重绝对值为 0.5，合计 $(1+3+3+1)/2=4$ bp。若某个行业内部全同分，同行组空置它的预算。全市场组用与同行组相同的总敞口和持股数，在所有合格行业中统一排名，仍可选到该行业的股票。
 
 ### 3.5 把四行扩展到几百天，先按什么分组？
 
@@ -74,7 +74,9 @@ $$
 
 ## 动手实现
 
-**先查样本，再排名。** 同一天把同一只股票录两次，可能同时买它、卖它，凭空赚到两行收益之差。按决策时可见的得分确定名单，留存无信号记录。入选样本若缺事后收益，先查结算，不能事后删股重排。成交按得分升序，同分按编号升序，空首只、多末只。全同分则留空该组预算。
+**先查样本，再排名。** 同一天把同一只股票录两次，可能同时买它、卖它，凭空赚到两行收益之差。按决策时可见的得分确定名单，留存无信号记录。入选样本若缺事后收益，先查结算，不能事后删股重排。
+
+沿用项目 A 的行业内规则。每组至少两只股票才分配预算，合格组平分多空两侧的名义金额。组内按得分升序，同分按编号升序，空首只、多末只。合格组若全同分，该组预算留空，不分给其他组。行业缺失时先查分类表，不能把两只行业未知的股票当作同行。
 
 ```python
 from math import isclose, isfinite
@@ -101,13 +103,20 @@ def ic(a, b):
 
 def evaluate(asset_ids, scores, returns, group):
     check_pairs(scores, returns)
+    for col in (asset_ids, group):
+        for key in col:
+            valid = bool(key.strip()) if isinstance(key, str) else key is not None and isfinite(key)
+            if not valid:
+                raise ValueError("证券和行业编号不能缺失或为空白")
     if not len(asset_ids) == len(set(asset_ids)) == len(scores) == len(group):
         raise ValueError("每只证券恰好一行，行业和得分须对齐")
-    groups = set(group)
+    buckets = {}
+    for i, g in enumerate(group):
+        buckets.setdefault(g, []).append(i)
+    groups = [idx for idx in buckets.values() if len(idx) >= 2]
     w = [0.0]*len(group)
     xy = xx = 0
-    for g in groups:
-        ids = [i for i, k in enumerate(group) if k == g]
+    for ids in groups:
         ids.sort(key=lambda i: (scores[i], asset_ids[i]))
         lo, hi = ids[0], ids[-1]
         if scores[lo] == scores[hi]:
@@ -130,6 +139,8 @@ assert isclose(ic([1,3,2,4,5], [5,1,2,4,3]), -0.2)
 assert evaluate(ids, x, y, market) == (0.6, [1, 0, 0, -1], 2)
 assert evaluate(ids, x, y, sector) == (-1, [.5, -.5, .5, -.5], -2)
 assert evaluate(ids, [2, 2, -2, -2], y, sector)[0] is None
+assert evaluate("ABC", [1, 2, 3], [0, 2, 2], [1, 1, 2])[1] == [-1, 1, 0]
+assert evaluate("ABCD", [1, 2, 3, 3], y, sector)[1] == [-.5, .5, 0, 0]
 assert evaluate("BADC", [1, 1, 3, 3], y, market)[1] == [0, -1, 1, 0]
 doubled = [2*r for r in y]
 assert isclose(ic(x, doubled), ic(x, y))

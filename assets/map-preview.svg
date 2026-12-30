@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1312 422" font-family="PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550">
+<title>Quant 求职实战 · 全书思维导图</title>
+<rect width="100%" height="100%" rx="16" fill="#20242b"/>
+<g fill="none" stroke-width="1.7">
+<path d="M252 211 C277.0 211 277.0 49 302 49" stroke="#a6b1ff"/>
+<path d="M252 211 C277.0 211 277.0 103 302 103" stroke="#a6b1ff"/>
+<path d="M252 211 C277.0 211 277.0 157 302 157" stroke="#a6b1ff"/>
+<path d="M492 157 C520.0 157 520.0 157 548 157" stroke="#a1c9d9"/>
+<path d="M854 157 C882.0 157 882.0 97 910 97" stroke="#9cd4c3"/>
+<path d="M854 157 C882.0 157 882.0 157 910 157" stroke="#9cd4c3"/>
+<path d="M854 157 C882.0 157 882.0 217 910 217" stroke="#9cd4c3"/>
+<path d="M492 157 C520.0 157 520.0 217 548 217" stroke="#a1c9d9"/>
+<path d="M492 157 C520.0 157 520.0 277 548 277" stroke="#a1c9d9"/>
+<path d="M252 211 C277.0 211 277.0 211 302 211" stroke="#a6b1ff"/>
+<path d="M252 211 C277.0 211 277.0 265 302 265" stroke="#a6b1ff"/>
+<path d="M252 211 C277.0 211 277.0 319 302 319" stroke="#a6b1ff"/>
+<path d="M252 211 C277.0 211 277.0 373 302 373" stroke="#a6b1ff"/>
+</g>
+<g transform="translate(22 211)" fill="#515574"><rect width="210" height="58" y="-29" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="105.0" y="8" fill="#f7f8fb" font-size="22">Quant 求职实战</text><circle cx="230" r="12"/><path transform="translate(230 0) scale(-1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 49)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">入门与学习路线</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 103)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">数学基础</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 157)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">量化研究</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(-1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(548 157)" fill="#344843"><rect width="286" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="143.0" y="6" fill="#f7f8fb" font-size="16">01–03 · 从成交记录到选股信号</text><circle cx="306" r="12"/><path transform="translate(306 0) scale(-1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(910 97)" fill="#344357"><rect width="350" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="175.0" y="6" fill="#f7f8fb" font-size="16">01 · 盈亏平衡、条件期望与空仓</text><circle cx="370" r="12"/><path transform="translate(370 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(910 157)" fill="#344357"><rect width="350" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="175.0" y="6" fill="#f7f8fb" font-size="16">02 · 历史版本、SQL、标签成熟与滚动验证</text><circle cx="370" r="12"/><path transform="translate(370 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(910 217)" fill="#344357"><rect width="350" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="175.0" y="6" fill="#f7f8fb" font-size="16">03 · Rank IC、线性回归与行业中性化</text><circle cx="370" r="12"/><path transform="translate(370 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(548 217)" fill="#344843"><rect width="286" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="143.0" y="6" fill="#f7f8fb" font-size="16">04–06 · 判断证据能否支持模型</text><circle cx="306" r="12"/><path transform="translate(306 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(548 277)" fill="#344843"><rect width="286" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="143.0" y="6" fill="#f7f8fb" font-size="16">07–08 · 把预测变成可交付的回测</text><circle cx="306" r="12"/><path transform="translate(306 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 211)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">量化机器学习</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 265)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">独立编程实作</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 319)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">项目与面试</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+<g transform="translate(302 373)" fill="#3e4857"><rect width="170" height="42" y="-21" rx="9" stroke="#ffffff" stroke-opacity=".16"/><text x="85.0" y="6" fill="#f7f8fb" font-size="16">交易与定价 · 选读</text><circle cx="190" r="12"/><path transform="translate(190 0) scale(1 1)" d="M-2 -4L2 0L-2 4" fill="none" stroke="white" stroke-width="1.8"/></g>
+</svg>
