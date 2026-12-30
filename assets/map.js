@@ -35,7 +35,9 @@ const courseMap=(()=>{
    open.add('0.2');
    if(W>=1120&&H>=620)open.add('0.2.0');
   }
-  let dx=0,dy=0,z=1,bw=0,bh=0,layout=new Map(),restoring=false;
+  let dx=0,dy=0,z=1,bw=0,bh=0,layout=new Map(),restoring=false,overview=0;
+  let lastLink=null;
+  const pad=12;
   const paint=()=>{
    dx=clamp(dx,Math.min(48,W/3)-bw*z,W-Math.min(48,W/3));
    dy=clamp(dy,Math.min(48,H/3)-bh*z,H-Math.min(48,H/3));
@@ -48,19 +50,62 @@ const courseMap=(()=>{
   const fitScale=()=>Math.min((W-(W<600?24:84))/bw,(H-32)/bh,1.25);
   const minZoom=()=>Math.max(.005,Math.min(.16,fitScale()));
   function fit(max=1.25){
+   overview=max;
    z=clamp(fitScale(),minZoom(),max);
    dx=(W-bw*z)/2;dy=(H-bh*z)/2;paint();
   }
   function zoom(next,x=W/2,y=H/2){
+   overview=0;
    const old=z;
    z=clamp(next,minZoom(),2.5);
    dx=x-(x-dx)*z/old;dy=y-(y-dy)*z/old;paint();
+  }
+  // Use real nodes, not the empty corners of the bounding rectangle, as landmarks.
+  function nearest(){
+   let best,dist=Infinity;
+   for(const b of layout.values()){
+    const d=Math.hypot(dx+(b.x+b.w/2)*z-W/2,dy+b.y*z-H/2);
+    if(d<dist){best=b;dist=d}
+   }
+   return best;
+  }
+  function settle(){
+   for(const b of layout.values()){
+    const x=dx+b.x*z,y=dy+(b.y-b.h/2)*z,w=b.w*z,h=b.h*z;
+    if(Math.min(W,x+w)-Math.max(0,x)>=Math.min(w*.8,112,W/2)&&
+       Math.min(H,y+h)-Math.max(0,y)>=Math.min(h*.85,36,H/2))return;
+   }
+   const b=nearest();
+   dx=W/2-(b.x+b.w/2)*z;dy=H/2-b.y*z;paint();
+  }
+  function remember(key){
+   const b=layout.get(key)||nearest();
+   return {W,H,dx,dy,z,overview,branch,open:[...open],anchor:b.key,
+     x:(dx+(b.x+b.w/2)*z)/W,y:(dy+b.y*z)/H};
+  }
+  function restore(view){
+   if(!view){fit(1.08);return}
+   ({dx,dy,z,overview}=view);
+   if(view.W===W&&view.H===H){paint();return}
+   if(overview){fit(overview);return}
+   // Browser chrome, window resizing or rotation can change both the available space
+   // and the wrapping of Chinese titles. Restore around the same node at the same scale.
+   const b=layout.get(view.anchor);
+   dx=W*view.x-(b.x+b.w/2)*z;
+   dy=H*view.y-b.y*z;
+   if(b.w*z<=W-2*pad)dx=clamp(dx,pad-b.x*z,W-pad-(b.x+b.w)*z);
+   if(b.h*z<=H-2*pad)dy=clamp(dy,pad-(b.y-b.h/2)*z,H-pad-(b.y+b.h/2)*z);
+   const group=layout.get(branch);
+   if(group?.kids.includes(b)&&group.span*z<=H-2*pad){
+    dy=clamp(dy,pad-(group.y-group.span/2)*z,H-pad-(group.y+group.span/2)*z);
+   }
+   paint();settle();
   }
   // Measure the actual Chinese text at the active font and viewport, before scaling.
   function draw(){
    layout=new Map();bw=0;
    const frag=document.createDocumentFragment(), paths=[];
-   const gap=W<600?36:W<1000?62:86, space=W<600?17:24;
+   const gap=W<600?36:W<1000?62:86;
    function add(node,key,parent,level){
     const el=document.createElement(node.children?'button':'a');
     el.className='map-node';el.dataset.path=key;el.dataset.depth=level;
@@ -83,6 +128,8 @@ const courseMap=(()=>{
    function measure(b){
     b.w=b.el.offsetWidth;b.h=b.el.offsetHeight;
     columns[b.level]=Math.max(columns[b.level]||0,b.w);
+    // Give long lists a smaller gutter so the first and last items fit together.
+    const space=H<490?10:b.kids.length>8?10:b.level&&b.kids.length>=6?15:W<600?17:24;
     const bands=[];
     for(const child of b.kids){
      const sub=measure(child);
@@ -101,23 +148,28 @@ const courseMap=(()=>{
    function place(b,x,y){
     b.x=x;b.y=y;bw=Math.max(bw,x+b.w);
     b.el.style.left=x+'px';b.el.style.top=b.y-b.h/2+'px';
-    const a=x+b.w-2,end=x+columns[b.level]+gap;
+    const a=x+b.w-2,lane=x+columns[b.level],end=lane+gap;
     const stroke=['#a6b1ff','#a1c9d9','#9cd4c3','#adcaef','#c5b4f5'][b.level]||'#add3cc';
     for(const kid of b.kids){
      place(kid,end,y+kid.shift);
-     paths.push(`<path stroke="${stroke}" d="M${a} ${b.y} C${end-gap*.47} ${b.y},${end-gap*.53} ${kid.y},${end+1} ${kid.y}"/>`);
+     // A short label may have a much wider sibling. Turn only beyond the widest box.
+     paths.push(`<path stroke="${stroke}" d="M${a} ${b.y} H${lane} C${lane+gap*.5} ${b.y},${end-gap*.5} ${kid.y},${end+1} ${kid.y}"/>`);
     }
    }
    place(root,0,offset);
    board.insertAdjacentHTML('afterbegin',`<svg id="mapLines" aria-hidden="true" width="${bw}" height="${bh}" fill="none" stroke-width="1.6" opacity=".92">${paths.join('')}</svg>`);
   }
-  function reveal(b,kids=false){
+  function reveal(b,kids=false,active=b){
    const right=Math.max(b.x+b.w,...(kids?b.kids:[]).map(c=>c.x+c.w));
-   const half=kids?b.span/2:b.h/2, pad=12;
+   const half=kids?b.span/2:b.h/2;
    if((right-b.x)*z>W-2*pad){
     dx=kids&&b.kids.length?W-pad-right*z:pad-b.x*z;
    }else dx=clamp(dx,pad-b.x*z,W-pad-right*z);
-   if(half*2*z>H-2*pad)dy=H/2-b.y*z;
+   if(half*2*z>H-2*pad){
+    // Start long lists at the top, keeping the active control reachable on short screens.
+    if(kids&&b===active)dy=pad-(b.y-half)*z;
+    dy=clamp(dy,pad-(active.y-active.h/2)*z,H-pad-(active.y+active.h/2)*z);
+   }
    else dy=clamp(dy,pad-(b.y-half)*z,H-pad-(b.y+half)*z);
    paint();
   }
@@ -126,6 +178,7 @@ const courseMap=(()=>{
   }
   function toggle(key){
    const old=layout.get(key);
+   overview=0;
    if(open.has(key)){
     for(const path of open)if(path===key||path.startsWith(key+'.'))open.delete(path);
    }else open.add(key);
@@ -141,8 +194,11 @@ const courseMap=(()=>{
     // Leave the parent's chevron and all immediate child controls in reach on phones.
     const end=Math.max(...show.kids.map(c=>c.x+c.w));
     const limit=(W-24)/(end-(show.x+show.w-25));
-    zoom(Math.min(Math.max(.88,z),limit),dx+next.x*z,dy+next.y*z);
-    reveal(show,true);
+    const vertical=Math.max(.8,(H-2*pad)/show.span);
+    zoom(Math.min(Math.max(.88,z),limit,vertical),dx+next.x*z,dy+next.y*z);
+    if(bw*z<=W-2*pad)dx=(W-bw*z)/2;
+    if(bh*z<=H-2*pad)dy=(H-bh*z)/2;
+    reveal(show,true,next);
    }
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
     for(const child of next.kids)child.el.animate([{opacity:.15,transform:'translateX(-7px)'},{opacity:1,transform:'translateX(0)'}],{duration:160,easing:'ease-out'});
@@ -174,9 +230,16 @@ const courseMap=(()=>{
   $('#mapReset').onclick=()=>{open.clear();open.add('0');branch='0';draw();fit(1.08)};
   $('#mapUp').onclick=()=>{if(branch!=='0')toggle(branch)};
   $('#mapFit').onclick=()=>fit();
-  $('#mapPlus').onclick=()=>zoom(z*1.22);
-  $('#mapMinus').onclick=()=>zoom(z/1.22);
-  $('#mapZoom').onclick=()=>zoom(1);
+  function buttonZoom(next){
+   const anchor=nearest();
+   zoom(next);
+   // The screen centre can fall on a connector. Retain a readable label when zooming in.
+   if(anchor.w*z<=W-2*pad&&anchor.h*z<=H-2*pad)reveal(anchor);
+   else settle();
+  }
+  $('#mapPlus').onclick=()=>buttonZoom(z*1.22);
+  $('#mapMinus').onclick=()=>buttonZoom(z/1.22);
+  $('#mapZoom').onclick=()=>buttonZoom(1);
   const pointers=new Map();
   let moved=false,gesture;
   function point(e){
@@ -201,7 +264,7 @@ const courseMap=(()=>{
    pointers.set(e.pointerId,point(e));
    const now=readGesture();
    if(!moved&&Math.hypot(now.x-gesture.x,now.y-gesture.y)<5)return;
-   moved=true;area.classList.add('drag');
+   moved=true;overview=0;area.classList.add('drag');
    z=gesture.d?clamp(gesture.z*now.d/gesture.d,minZoom(),2.5):gesture.z;
    dx=now.x-(gesture.x-gesture.dx)*z/gesture.z;
    dy=now.y-(gesture.y-gesture.dy)*z/gesture.z;
@@ -209,31 +272,41 @@ const courseMap=(()=>{
   };
   area.onpointerup=area.onpointercancel=area.onlostpointercapture=e=>{
    if(!pointers.delete(e.pointerId))return;
-   if(pointers.size)start();else area.classList.remove('drag');
+   if(pointers.size)start();
+   else{
+    area.classList.remove('drag');
+    if(moved)settle();
+   }
   };
   area.addEventListener('click',e=>{
    if(moved&&e.detail){e.preventDefault();e.stopPropagation();return}
-   const branch=e.target.closest('button.map-node');
-   if(branch)toggle(branch.dataset.path);
+   if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+    lastLink=e.target.closest('a.map-node')?.dataset.path;
+    if(lastLink)branch=layout.get(lastLink).parent.key;
+   }
+   const button=e.target.closest('button.map-node');
+   if(button)toggle(button.dataset.path);
   },true);
   area.addEventListener('wheel',e=>{
    e.preventDefault();
    const {x,y}=point(e),delta=e.deltaY*(e.deltaMode===1?16:1);
    zoom(z*Math.exp(-clamp(delta*(e.ctrlKey ? .008 : .002),-.45,.45)),x,y);
+   settle();
   },{passive:false});
   area.ondragstart=e=>e.preventDefault();
   draw();
-  if(snapshot&&snapshot.W===W&&snapshot.H===H){
-   ({dx,dy,z}=snapshot);paint();
-  }else fit(1.08);
+  restore(snapshot);
   const resize=new ResizeObserver(()=>{
-   if(W===area.clientWidth&&H===area.clientHeight)return;
+   if(!area.clientWidth||!area.clientHeight||W===area.clientWidth&&H===area.clientHeight)return;
    const key=document.activeElement?.dataset?.path;
-   W=area.clientWidth;H=area.clientHeight;draw();fit(1.08);
+   const view=remember();
+   pointers.clear();area.classList.remove('drag');
+   W=area.clientWidth;H=area.clientHeight;
+   draw();restore(view);
    if(layout.has(key))focus(layout.get(key));
   });
   resize.observe(area);
-  return ()=>{snapshot={W,H,dx,dy,z,branch,open:[...open]};resize.disconnect()};
+  return ()=>{snapshot=remember(lastLink);resize.disconnect()};
  }
  return {page,mount,icon};
 })();

@@ -68,7 +68,7 @@ body.mapping{background:#20242b;overflow:hidden}
  #map .map-back:hover{color:white}
  .map-node:hover .map-copy,.map-node:hover .map-toggle{border-color:var(--edge);filter:brightness(1.18)}
 }
-@media(max-width:760px){
+@media(max-width:760px),(pointer:coarse) and (max-height:490px){
  .map-heading small{display:none}
  .map-top{height:56px;padding-inline:14px}
  .map-heading{gap:12px}
@@ -100,5 +100,11 @@ body.mapping{background:#20242b;overflow:hidden}
  .map-top{height:46px}
  .map-tools{padding:0 12px 5px}
  .map-controls button{height:32px}
+ .map-node{min-height:36px}
+ .map-node[data-depth="1"] .map-copy,.map-node:not([data-depth="0"]) .map-copy{padding-block:6px}
+}
+@media(pointer:coarse) and (max-height:490px){
+ .map-hint .touch-tip{line-height:16px}
+ #mapUp:not([hidden]){height:39px}
 }
 @media(prefers-reduced-motion:reduce){.map-toggle svg{transition:none}}

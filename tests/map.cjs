@@ -1,9 +1,11 @@
-// 离线运行 node tests/map.cjs，CHROME_PATH 可指定本机 Chrome。
+// 离线运行 node tests/map.cjs，加 --live 验收 GitHub Pages。仅在隔离的临时浏览器里写测试记录。
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+const live = process.argv.includes('--live');
+const url = live ? 'https://alan200107.github.io/quantitative-finance-done-right_zh/' :
+  pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 
 async function check(page, width) {
   const errors = [];
@@ -12,12 +14,31 @@ async function check(page, width) {
   const at = id => page.locator('[id="' + id + '"]');
   const node = key => page.locator('#map .map-node[data-path="' + key + '"]');
   const hit = el => width < 700 ? el.tap() : el.click();
+  const visible = el => el.evaluate(e=>{
+    const a=e.getBoundingClientRect(), c=document.getElementById('mapCanvas').getBoundingClientRect();
+    return a.left>=c.left-1 && a.right<=c.right+1 && a.top>=c.top-1 && a.bottom<=c.bottom+1;
+  });
+  const notBlank = async () => {
+    assert(await page.locator('.map-node').evaluateAll(nodes=>{
+      const c=document.getElementById('mapCanvas').getBoundingClientRect();
+      return nodes.some(n=>{
+        const a=n.getBoundingClientRect();
+        return Math.min(a.right,c.right)-Math.max(a.left,c.left)>60 &&
+               Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>20;
+      });
+    }),'拖动结束后画布不应留白');
+  };
   const reset = async () => {
     await hit(at('mapReset'));
     await page.waitForFunction(() => document.querySelectorAll('#map .map-node').length === 8);
     assert.equal(await node('0').getAttribute('aria-expanded'), 'true');
   };
-  await page.goto(url);
+  const response=await page.goto(url,{timeout:25000});
+  if(live) {
+    assert.equal(response.status(),200);
+    assert((await response.body()).equals(require('node:fs').readFileSync(path.resolve(__dirname,'../index.html'))),
+           '已发布的页面与当前构建结果不符');
+  }
   await hit(page.locator('.hero a[href="#map"]'));
   await at('mapCanvas').waitFor();
   const { root, topics, units } = await page.evaluate(() => ({
@@ -54,6 +75,17 @@ async function check(page, width) {
   assert.ok(await zoom() < larger, '缩小后百分比应减少');
   await hit(at('mapFit'));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if(width===1360){
+    await page.mouse.move(300,700);
+    await page.mouse.down();
+    await page.mouse.move(1270,95,{steps:10});
+    await page.mouse.up();
+    await notBlank();
+    const before=await zoom();
+    await page.mouse.wheel(0,-180);
+    await page.waitForFunction(n=>parseInt(document.querySelector('#mapZoom').textContent)>n,before);
+    await reset();
+  }
   if (width===390) {
     const cdp = await page.context().newCDPSession(page);
     const send = (type,touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
@@ -70,9 +102,18 @@ async function check(page, width) {
     const after = await node('0.2').boundingBox();
     assert(Math.abs(after.x-before.x+70)<2 && Math.abs(after.y-before.y-55)<2);
     assert.equal(await node('0.2').getAttribute('aria-expanded'),'false','拖动不应展开节点');
+    await reset();
+    await send('touchStart',[{x:20,y:740,id:1}]);
+    await send('touchMove',[{x:325,y:64,id:1}]);
+    await send('touchEnd',[]);
+    await notBlank();
     await cdp.detach();
     await reset();
   }
+  await hit(node('0.0'));
+  assert(await visible(node('0.0.0')),'长分支从第一项开始');
+  if(width!==320)assert(await visible(node('0.0.10')),'最后一项也应在可用高度内');
+  await hit(node('0.0'));
 
   // 不写死标题、层数或布局坐标，按实际树路径打开第 2.3 节。
   const [leaf] = leaves.find(([,id]) => id === 's2.3');
@@ -86,17 +127,32 @@ async function check(page, width) {
   for (const key of chain) {
     const arrow = await node(key).locator('.map-toggle').boundingBox();
     assert.ok(arrow.x>=0 && arrow.x+arrow.width<=width+1,'箭头不可见 '+key);
-    if (await node(key).getAttribute('aria-expanded') !== 'true') await node(key).press('Enter');
+    if (await node(key).getAttribute('aria-expanded') !== 'true') await hit(node(key).locator('.map-toggle'));
     assert.equal(await node(key).getAttribute('aria-expanded'), 'true', key);
   }
-  await hit(at('mapFit'));
+  const original = page.viewportSize(), level = await zoom();
+  const resize = async (w,h) => {
+    await page.setViewportSize({width:w,height:h});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.equal(await zoom(),level,'改变视口后应保留缩放比例');
+    assert(await visible(node(leaf)),'第 2.3 节应留在视口内');
+  };
+  if(width===390)await resize(844,390);
+  await resize(width,original.height-44);
   await hit(node(leaf));
   await page.waitForURL('**#s2.3');
+  await page.waitForFunction(()=>{
+    const rect=document.getElementById('s2.3')?.getBoundingClientRect();
+    return rect && rect.top>=document.querySelector('.bar').getBoundingClientRect().bottom && rect.top<innerHeight-50;
+  });
   await hit(at('s2.3').locator('[data-read]'));
   await hit(at('s2.3').locator('[data-pin]'));
   await page.locator('#note').fill('离线导图核验 ' + width);
+  await page.setViewportSize(original);
   await page.goBack();
   await at('mapCanvas').waitFor();
+  assert.equal(await zoom(),level,'读正文时改变高度，返回后不应缩到全图');
+  assert(await visible(node(leaf)));
   assert.equal(await node(leaf).count(),1,'回到导图时保留原分支');
   if(width<700){
     await hit(at('mapUp'));
@@ -110,7 +166,7 @@ async function check(page, width) {
   for (const attr of ['read','pin'])
     assert.equal(await at('s2.3').locator('[data-' + attr + ']').getAttribute('aria-pressed'), 'true');
 
-  if (width === 1360) {
+  if (width === 1360 || width===390) {
     await page.goto(url + '#map');
     await reset();
     // 各层的坐标随展开而变，逐支触发 DOM 点击并核对实际生成的子节点。
@@ -130,6 +186,21 @@ async function check(page, width) {
         a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h));
     });
     assert.equal(overlaps,false,'展开全部分支后不能相互覆盖');
+    const crossings=await page.evaluate(()=>{
+      const boxes=Array.from(document.querySelectorAll('.map-node'),n=>
+        [n.offsetLeft,n.offsetTop,n.offsetWidth,n.offsetHeight,n.dataset.path]);
+      const crossed=[];
+      for(const path of document.querySelectorAll('#mapLines path')){
+        const len=path.getTotalLength();
+        for(let d=4;d<len-4;d+=5){
+          const q=path.getPointAtLength(d);
+          const hit=boxes.find(([x,y,w,h])=>q.x>x+3 && q.x<x+w-3 && q.y>y+2 && q.y<y+h-2);
+          if(hit){crossed.push(hit[4]);break}
+        }
+      }
+      return crossed;
+    });
+    assert.deepEqual(crossings,[],'连线应避开其他节点');
     await reset();
     const routes = {home:'量化研究', routes:'全书用时', project:'实战项目', practice:'练习与模拟面试', review:'我的复习'};
     for (const id of targets) {
@@ -153,7 +224,7 @@ async function check(page, width) {
   try {
     for (const width of [1360,390,320]) {
       const context = await browser.newContext({viewport:{width,height:width===1360?950:846},
-        offline:true, isMobile:width<700, hasTouch:width<700});
+        offline:!live, isMobile:width<700, hasTouch:width<700});
       try { await check(await context.newPage(), width); }
       finally { await context.close(); }
     }
