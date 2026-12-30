@@ -41,12 +41,13 @@ async function check(page, width) {
   }
   await hit(page.locator('.hero a[href="#map"]'));
   await at('mapCanvas').waitFor();
-  const { root, topics, units } = await page.evaluate(() => ({
-    root: guide.map, topics: lessons.map(r => 's' + r.id), units: tasks.map(u => u.id)
+  const { root, topics, units, cards } = await page.evaluate(() => ({
+    root: guide.map, cards:guide.cards, topics: lessons.map(r => 's' + r.id), units: tasks.map(u => u.id)
   }));
   assert.equal(root.children.length, 7);
   assert.equal(topics.length, 75);
   assert.equal(units.length, 24);
+  assert.deepEqual(Object.keys(cards).sort(),[...topics,...units].sort());
   const branches = [], leaves = [];
   const entries = new Map();
   function visit(item, key) {
@@ -67,6 +68,9 @@ async function check(page, width) {
   assert.equal(targets.size, 234);
   for (const id of [...topics, ...units]) {
     assert.ok(entries.get(id)?.note?.trim(), '缺少应用提示 #' + id);
+    assert.match(cards[id].formula,/<math display="block"/,id);
+    assert.ok(cards[id].intuition.trim(),id);
+    assert.match(cards[id].example,/\d/,id);
     if (topics.includes(id)) assert.ok(entries.get(id).title.startsWith(id.slice(1)+' · '), id);
   }
   // 先锁定候选，再打开单次切分的案例。月度归因与模拟账本各保留独立入口。
@@ -156,7 +160,37 @@ async function check(page, width) {
   };
   if(width===390)await resize(844,390);
   await resize(width,original.height-44);
+  const card=at('mapCard'), origin=await at('mapBoard').getAttribute('style');
+  const expectCard=async id=>{
+    assert.equal(new URL(page.url()).hash,'#map');
+    assert.equal(await card.count(),1);
+    assert(await visible(card),'卡片应在可用视口内 '+id);
+    assert.equal(await card.locator('a').getAttribute('href'),'#'+id);
+    assert.equal(await card.locator('math').count(),1);
+    assert((await card.textContent()).includes(cards[id].example));
+  };
   await hit(node(leaf));
+  await expectCard('s2.3');
+  await hit(card.locator('[data-action=next]'));
+  await expectCard('s2.4');
+  await hit(card.locator('[data-action=prev]'));
+  await expectCard('s2.3');
+  await card.press('ArrowLeft');
+  await expectCard('s2.2');
+  await card.press('ArrowRight');
+  await card.press('Escape');
+  assert.equal(await card.count(),0);
+  assert.equal(await at('mapBoard').getAttribute('style'),origin);
+  await hit(node(leaf));
+  if(width===390){
+    await page.setViewportSize({width:844,height:390});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await expectCard('s2.3');
+    await page.setViewportSize({width,height:original.height-44});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  }
+  await expectCard('s2.3');
+  await hit(card.locator('a'));
   await page.waitForURL('**#s2.3');
   await page.waitForFunction(()=>{
     const rect=document.getElementById('s2.3')?.getBoundingClientRect();
@@ -168,6 +202,8 @@ async function check(page, width) {
   await page.setViewportSize(original);
   await page.goBack();
   await at('mapCanvas').waitFor();
+  await expectCard('s2.3');
+  await hit(width<700?at('mapUp'):card.locator('[data-action=close]'));
   assert.equal(await zoom(),level,'读正文时改变高度，返回后不应缩到全图');
   assert(await visible(node(leaf)));
   assert.equal(await node(leaf).count(),1,'回到导图时保留原分支');
@@ -192,13 +228,16 @@ async function check(page, width) {
       assert.equal(await button.evaluate(el => el.tagName), 'BUTTON', key);
       if (await button.getAttribute('aria-expanded') === 'false') await button.evaluate(el => el.click());
       await node(key + '.0').waitFor({state:'attached'});
-      for (const [child,id] of leaves.filter(([k]) => k.slice(0,k.lastIndexOf('.')) === key))
-        assert.equal(await node(child).evaluate(el => el.matches('a') && el.getAttribute('href')), '#' + id, child);
+      for (const [child,id] of leaves.filter(([k]) => k.slice(0,k.lastIndexOf('.')) === key)){
+        if(cards[id])assert.equal(await node(child).getAttribute('data-review'),id);
+        else assert.equal(await node(child).getAttribute('href'),'#'+id,child);
+      }
     }
     const count = leaves.length + branches.length;
-    const captions = await page.locator('.map-node[href]').evaluateAll(nodes => nodes.map(e => [
-      e.hash.slice(1), e.querySelector('.map-example')?.textContent || ''
+    const captions = await page.locator('.map-node[href],.map-node[data-review]').evaluateAll(nodes => nodes.map(e => [
+      e.dataset.review||e.hash.slice(1), e.querySelector('.map-example')?.textContent || ''
     ]));
+    assert.equal(captions.length,targets.size);
     for (const [id, note] of captions) assert.equal(note, entries.get(id).note || '', id);
     assert.equal(await page.locator('#mapLines path').count(), count-1);
     const overlaps=await page.locator('.map-node').evaluateAll(nodes=>{
@@ -222,6 +261,31 @@ async function check(page, width) {
       return crossed;
     });
     assert.deepEqual(crossings,[],'连线应避开其他节点');
+    // Open each review with all surrounding branches expanded. Verify actual typeset bounds.
+    const reviews=await page.evaluate(()=>{
+      const byId=id=>document.querySelector('[data-review="'+id+'"]');
+      const frame=document.getElementById('mapCanvas').getBoundingClientRect();
+      const issues=[];
+      for(const [id,c] of Object.entries(guide.cards)){
+        byId(id).click();
+        const el=document.getElementById('mapCard'), r=el.getBoundingClientRect();
+        const formula=el.querySelector('math').getBoundingClientRect();
+        const inset=el.querySelector('.card-formula').getBoundingClientRect();
+        if(location.hash!=='#map'||el.querySelector('a').hash!=='#'+id||
+           !el.innerText.includes(c.intuition)||!el.innerText.includes(c.example))
+          issues.push([id,'content']);
+        if(r.left<frame.left-1||r.right>frame.right+1||r.top<frame.top-1||r.bottom>frame.bottom+1||
+           formula.left<inset.left||formula.right>inset.right||el.scrollWidth>el.clientWidth+1)
+          issues.push([id,'clipping']);
+        for(const other of document.querySelectorAll('.map-node:not(#mapCard)')){
+          const a=other.getBoundingClientRect();
+          if(a.left<r.right&&a.right>r.left&&a.top<r.bottom&&a.bottom>r.top)
+            issues.push([id,'overlap',other.dataset.path]);
+        }
+      }
+      return issues;
+    });
+    assert.deepEqual(reviews,[],'99 张复习卡的内容、公式与布局');
     await reset();
     const routes = {home:'量化研究', routes:'全书用时', project:'实战项目', practice:'练习与模拟面试', review:'我的复习'};
     for (const id of targets) {

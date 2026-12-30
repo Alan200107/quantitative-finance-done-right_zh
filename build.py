@@ -182,8 +182,21 @@ def build():
     guide['legacy']=json.loads(read('source/legacy.json'))
     guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]
     assert len(guide['board'])==3
-    guide['map']=mindmap.tree(parts,guide,json.loads(read('source/map.json')))
-    output('MINDMAP.md',mindmap.markdown(guide['map']))
+    meta=json.loads(read('source/map.json'))
+    guide['map']=mindmap.tree(parts,guide,meta)
+    cards={}
+    for path in sorted((ROOT/'source/review').glob('*.json')):
+        for key,card in json.loads(read(path)).items():
+            if key in cards or set(card)!={'formula','intuition','example'} or not all(
+                    isinstance(v,str) and v.strip() and '\n' not in v for v in card.values()):
+                raise ValueError(f'重复或无效的复习卡 {path.name} {key}')
+            cards[key]=card
+    if cards.keys()!=meta['topics'].keys():
+        raise ValueError(f"复习卡与小节不符 {sorted(cards.keys() ^ meta['topics'].keys())}")
+    # Match the existing hash IDs. Keep reviews out of progress and answer-blind search.
+    cards={('s'+k if '.' in k else k):v for k,v in cards.items()}
+    output('MINDMAP.md',mindmap.markdown(guide['map'],cards))
+    guide['cards']={k:dict(c,formula=md('$$'+c['formula']+'$$')) for k,c in cards.items()}
     output('assets/map-preview.svg',mindmap.preview(guide['map']))
     # 忽略学习者另存的脚本，只嵌入三份公开基准。
     projects={name:binary('projects/'+name) for name in ('A.py','B.py','C.py')}

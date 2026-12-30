@@ -113,3 +113,63 @@ body.mapping{background:#20242b;overflow:hidden}
  #mapUp:not([hidden]){height:39px}
 }
 @media(prefers-reduced-motion:reduce){.map-toggle svg{transition:none}}
+/* A concept opens one measured child on the same canvas. */
+#map button.map-node[data-review]{max-width:min(336px,78vw);gap:6px}
+#map [data-review] .map-copy{padding:8px 13px;min-width:0}
+#map [data-review][aria-expanded=true] .map-copy{border-color:var(--edge)}
+#map [data-review][aria-expanded=true] .map-toggle{background:var(--edge);color:#172632}
+#mapCard{
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:13px;
+ width:min(364px,100vw - 28px);max-width:none;border-radius:16px;
+ padding:13px 18px 8px;background:#2b3340;border:1px solid #677e94;
+ color:#f3f6ff;box-shadow:0 10px 36px #10162152;cursor:grab;
+ font-size:14px;font-weight:400;line-height:1.62;text-wrap:pretty;
+}
+.card-top,.card-foot,.map-card button,.card-foot a{display:flex;align-items:center}
+.card-top{gap:6px;justify-content:space-between;font-size:16px;font-weight:620;line-height:1.45}
+.card-top button,.card-foot button,.card-foot a{
+ justify-content:center;min-width:38px;min-height:38px;border-radius:9px;flex:none
+}
+#map .card-top button{margin-right:-8px;color:#c0cdde}
+#mapCard b{display:block;font-size:12px;color:#a6c8fa;letter-spacing:.07em;font-weight:600;margin-bottom:3px}
+.card-formula{background:#202733;border:1px solid #ffffff0d;border-radius:10px;padding:8px 12px 12px}
+.card-formula p{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:37px}
+#mapCard math{font-size:20px;margin:0;max-width:none;width:max-content;padding:2px;overflow:visible}
+.card-notes{display:grid;gap:12px}
+.card-text{color:#e6ebf3}
+#mapCard .card-text+.card-text b{color:#8cdcc7}
+.card-foot{margin:0 -5px;padding-top:7px;border-top:1px solid var(--hair);font-size:13px;font-weight:500}
+.card-foot span{color:#c5d1e3;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+#map .card-foot a{margin-left:auto;gap:6px;padding-inline:10px;background:#394a61;color:#d7e7ff}
+#map .map-card button:disabled{opacity:.28}
+@media(hover:hover){
+ #map .map-card button:hover:not(:disabled),#map .map-card a:hover{background:#506076;color:white}
+}
+@media(max-width:760px){
+ #map button.map-node[data-review]{max-width:min(302px,78vw)}
+ #map [data-review] .map-copy{padding:7px 10px}
+}
+@media(max-width:365px),(max-height:610px){
+ #mapCard{padding:9px 14px 6px;gap:8px;font-size:13.5px;line-height:1.5}
+ .card-top{font-size:15px}
+ .card-formula{padding:5px 8px 7px}
+ .card-formula p{min-height:28px}
+ #mapCard math{font-size:18px}
+ .card-foot{padding-top:4px}
+}
+@media(max-height:515px) and (min-width:560px){
+ #mapCard{width:min(660px,100vw - 30px);grid-template-columns:46% 1fr;column-gap:18px;align-items:center}
+ .card-top{grid-column:1/-1}
+ .card-formula{grid-row:2;align-self:stretch;display:flex;flex-direction:column}
+ .card-formula p{flex:1}
+ .card-foot{grid-column:1/-1}
+ .card-notes{gap:7px}
+}
+@media(max-height:380px) and (min-width:560px){
+ #mapCard{width:min(704px,100vw - 26px);grid-template-columns:47% 1fr;gap:5px 16px;padding:9px 13px;font-size:13px;line-height:1.47}
+ .card-top,.card-foot{grid-column:1}
+ .card-top{font-size:14px}
+ .card-notes{grid-column:2;grid-row:1/4;gap:8px}
+ .card-formula{grid-column:1}
+ .card-foot{padding-top:0;border-top:0}
+}

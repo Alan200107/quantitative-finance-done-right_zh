@@ -12,11 +12,11 @@ const courseMap=(()=>{
     </div>
     <button id="mapReset" class="map-reset" title="只保留一级分支">${svg('M3 5l6 7-6 7M21 5l-6 7 6 7',16)}收起分支</button>
    </div>
-   <div id="mapCanvas" role="group" aria-label="点击分支展开或收起，点击末级标题阅读，方向键移动焦点">
+   <div id="mapCanvas" role="group" aria-label="点击分支展开或收起，点击概念查看复习卡，方向键移动焦点">
     <div id="mapBoard"></div>
    </div>
    <div class="map-tools">
-    <div class="map-hint"><span class="wide-tip">点击分支展开或收起　 ·　</span>${arrow}<span class="wide-tip">打开正文　 ·　 拖动平移，滚轮缩放</span><span class="touch-tip">点分支开合<br>拖动或双指缩放</span><button id="mapUp" hidden>${svg('M20 12H4m7-7-7 7 7 7',16)}上一级</button></div>
+    <div class="map-hint"><span class="wide-tip">点概念看公式与算例　 ·　</span>${arrow}<span class="wide-tip">打开正文　 ·　 拖动平移，滚轮缩放</span><span class="touch-tip">点概念看算例<br>拖动或双指缩放</span><button id="mapUp" hidden>${svg('M20 12H4m7-7-7 7 7 7',16)}上一级</button></div>
     <div class="map-controls" role="group" aria-label="导图缩放">
      <button id="mapMinus" aria-label="缩小" title="缩小">${svg('M5 12h14')}</button>
      <button id="mapZoom" aria-label="还原为百分之百" title="还原为 100%">100%</button>
@@ -37,6 +37,9 @@ const courseMap=(()=>{
   }
   let dx=0,dy=0,z=1,bw=0,bh=0,layout=new Map(),restoring=false,overview=0;
   let lastLink=null;
+  // One connected card at a time. Closing it restores the original study area.
+  let reading=snapshot?.reading||null;
+  const cardKey='card';
   const pad=12;
   const paint=()=>{
    dx=clamp(dx,Math.min(48,W/3)-bw*z,W-Math.min(48,W/3));
@@ -79,8 +82,8 @@ const courseMap=(()=>{
    dx=W/2-(b.x+b.w/2)*z;dy=H/2-b.y*z;paint();
   }
   function remember(key){
-   const b=layout.get(key)||nearest();
-   return {W,H,dx,dy,z,overview,branch,open:[...open],anchor:b.key,
+   const b=layout.get(key)||(reading&&cardInView()?layout.get(cardKey):nearest());
+   return {W,H,dx,dy,z,overview,branch,open:[...open],reading,anchor:b.key,
      x:(dx+(b.x+b.w/2)*z)/W,y:(dy+b.y*z)/H};
   }
   function restore(view){
@@ -88,6 +91,7 @@ const courseMap=(()=>{
    ({dx,dy,z,overview}=view);
    if(view.W===W&&view.H===H){paint();return}
    if(overview){fit(overview);return}
+   if(reading&&view.anchor===cardKey){frameCard();return}
    // Browser chrome, window resizing or rotation can change both the available space
    // and the wrapping of Chinese titles. Restore around the same node at the same scale.
    const b=layout.get(view.anchor);
@@ -106,23 +110,62 @@ const courseMap=(()=>{
    layout=new Map();bw=0;
    const frag=document.createDocumentFragment(), paths=[];
    const gap=W<600?36:W<1000?62:86;
+   function addCard(parent){
+    const node=parent.node, c=guide.cards[node.target];
+    const peers=parent.parent.node.children.filter(n=>guide.cards[n.target]);
+    const i=peers.indexOf(node);
+    const el=document.createElement('article');
+    el.id='mapCard';el.className='map-node map-card';el.tabIndex=-1;
+    el.dataset.path=cardKey;el.setAttribute('aria-labelledby','mapCardTitle');
+    el.innerHTML=`
+     <div class="card-top">
+      <div id="mapCardTitle">${escapeHTML(node.title)}</div>
+      <button data-action="close" aria-label="收起复习卡" title="收起复习卡 (Esc)">${svg('M6 6L18 18M18 6L6 18')}</button>
+     </div>
+     <div class="card-formula"><b>核心公式</b>${c.formula}</div>
+     <div class="card-notes"><div class="card-text"><b>直观理解</b>${escapeHTML(c.intuition)}</div>
+     <div class="card-text"><b>应用例子</b>${escapeHTML(c.example)}</div></div>
+     <div class="card-foot">
+      <button data-action="prev" aria-label="上一张" ${i?'':'disabled'}>${svg('M15 6L9 12L15 18')}</button>
+      <span>${i+1} / ${peers.length}</span>
+      <button data-action="next" aria-label="下一张" ${i+1<peers.length?'':'disabled'}>${svg('M9 6L15 12L9 18')}</button>
+      <a href="#${node.target}">读原文 ${arrow}</a>
+     </div>`;
+    frag.append(el);
+    const box={el,key:cardKey,level:parent.level+1,parent,kids:[]};
+    layout.set(cardKey,box);
+    return box;
+   }
    function add(node,key,parent,level){
-    const el=document.createElement(node.children?'button':'a');
+    const review=!!guide.cards[node.target], expandable=review||!!node.children;
+    const el=document.createElement(expandable?'button':'a');
     el.className='map-node';el.dataset.path=key;el.dataset.depth=level;
-    if(node.children)el.setAttribute('aria-expanded',String(open.has(key)));
+    if(review){
+     el.dataset.review=node.target;
+     el.title=reading?.key===key?'收起复习卡':'展开公式、直觉与算例';
+     el.setAttribute('aria-expanded',String(reading?.key===key));
+     if(reading?.key===key)el.setAttribute('aria-controls','mapCard');
+    }else if(node.children)el.setAttribute('aria-expanded',String(open.has(key)));
     else el.href='#'+node.target;
     const m=node.title.match(/^([MTD]?\d[\d.–]*) · (.+)$/);
     const text=m?`<span class="num">${m[1]}</span><span>${escapeHTML(m[2])}</span>`:escapeHTML(node.title);
     const caption=node.note?`<span class="map-topic"><span class="map-subject">${text}</span><span class="map-example">${escapeHTML(node.note)}</span></span>`:text;
-    el.innerHTML=`<span class="map-copy">${level?'':icon}${caption}${node.children?'':arrow}</span>`+
-        (node.children?`<span class="map-toggle" aria-hidden="true">${chevron}</span>`:'');
+    el.innerHTML=`<span class="map-copy">${level?'':icon}${caption}${expandable?'':arrow}</span>`+
+        (expandable?`<span class="map-toggle" aria-hidden="true">${chevron}</span>`:'');
     frag.append(el);
-    const box={el,key,level,parent,kids:[]};layout.set(key,box);
-    if(open.has(key))box.kids=node.children.map((c,i)=>add(c,key+'.'+i,box,level+1));
+    const box={el,key,node,level,parent,kids:[]};layout.set(key,box);
+    if(review&&reading?.key===key)box.kids=[addCard(box)];
+    else if(open.has(key))box.kids=node.children.map((c,i)=>add(c,key+'.'+i,box,level+1));
     return box;
    }
    const root=add(guide.map,'0',null,0);
    board.replaceChildren(frag);
+   const formula=board.querySelector('.card-formula math');
+   if(formula){
+    const available=formula.parentElement.clientWidth;
+    const natural=parseFloat(getComputedStyle(formula).width);
+    if(natural>available)formula.style.fontSize=parseFloat(getComputedStyle(formula).fontSize)*(available-5)/natural+'px';
+   }
    // Pack sibling subtrees against the occupied height in each column.
    // A long list at depth four need not force the first-level branches apart.
    const columns=[];
@@ -177,8 +220,62 @@ const courseMap=(()=>{
   function focus(box){
    restoring=true;box.el.focus({preventScroll:true});restoring=false;
   }
+  function cardInView(){
+   const b=layout.get(cardKey);
+   return b&&dx+(b.x+b.w)*z>0&&dx+b.x*z<W&&dy+(b.y+b.h/2)*z>0&&dy+(b.y-b.h/2)*z<H;
+  }
+  function frameCard(control){
+   const b=layout.get(cardKey),p=b.parent;
+   overview=0;
+   z=Math.min(1.08,(W-2*pad)/b.w,(H-2*pad)/b.h);
+   // Keep the concept in view when there is room. Give small screens to the card.
+   const left=(b.x+b.w-p.x)*z<=W-2*pad?p.x:b.x;
+   dx=(W-(left+b.x+b.w)*z)/2;
+   dy=H/2-b.y*z;
+   // On successive cards keep the paging button under the same finger when possible.
+   if(control){
+    const btn=b.el.querySelector('[data-action="'+control.action+'"]');
+    const x=control.x-(b.x+btn.offsetLeft+btn.offsetWidth/2)*z;
+    const y=control.y-(b.y-b.h/2+btn.offsetTop+btn.offsetHeight/2)*z;
+    dx=clamp(x,pad-b.x*z,W-pad-(b.x+b.w)*z);
+    dy=clamp(y,pad-(b.y-b.h/2)*z,H-pad-(b.y+b.h/2)*z);
+   }
+   paint();
+  }
+  function showCard(key,control){
+   const b=layout.get(key);
+   if(reading?.key===key){closeCard();return}
+   const sameGroup=reading&&layout.get(reading.key).parent===b.parent;
+   const origin=sameGroup?reading.origin:reading?null:remember(key);
+   reading={key,origin};
+   branch=b.parent.key;
+   draw();frameCard(control);focus(layout.get(cardKey));
+  }
+  function closeCard(){
+   const {key,origin}=reading;
+   reading=null;draw();
+   const b=layout.get(key);
+   if(origin)restore(origin);
+   else z=1;
+   // Leave a manually panned view alone unless paging moved to an off-screen concept.
+   if(!origin||dx+b.x*z<0||dx+(b.x+b.w)*z>W||dy+(b.y-b.h/2)*z<0||dy+(b.y+b.h/2)*z>H)
+    reveal(b.parent,true,b);
+   focus(b);
+  }
+  function turnCard(step){
+   const current=layout.get(reading.key);
+   const peers=current.parent.kids.filter(b=>b.el.dataset.review);
+   const peer=peers[peers.indexOf(current)+step];
+   if(!peer)return;
+   const action=step>0?'next':'prev';
+   const r=board.querySelector('[data-action="'+action+'"]').getBoundingClientRect();
+   const a=area.getBoundingClientRect();
+   showCard(peer.key,{action,x:r.left+r.width/2-a.left,y:r.top+r.height/2-a.top});
+  }
   function toggle(key){
    const old=layout.get(key);
+   if(old.el.dataset.review){showCard(key);return}
+   reading=null;
    overview=0;
    if(open.has(key)){
     for(const path of open)if(path===key||path.startsWith(key+'.'))open.delete(path);
@@ -206,11 +303,18 @@ const courseMap=(()=>{
    focus(next);
   }
   board.addEventListener('focusin',e=>{
-   if(!restoring&&e.target.matches('.map-node:focus-visible'))reveal(layout.get(e.target.dataset.path));
+   if(!restoring&&e.target.matches(':focus-visible'))reveal(layout.get(e.target.closest('.map-node').dataset.path));
   });
   board.onkeydown=e=>{
-   const b=layout.get(e.target.dataset.path);
+   const b=layout.get(e.target.closest('.map-node')?.dataset.path);
    if(!b||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(reading&&e.key==='Escape'){e.preventDefault();closeCard();return}
+   if(b.key===cardKey){
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+     e.preventDefault();turnCard(e.key==='ArrowLeft'?-1:1);
+    }
+    return;
+   }
    const all=[...layout.values()], i=all.indexOf(b);
    let to;
    switch(e.key){
@@ -228,8 +332,8 @@ const courseMap=(()=>{
    }
    e.preventDefault();if(to){reveal(to);focus(to)}
   };
-  $('#mapReset').onclick=()=>{open.clear();open.add('0');branch='0';draw();fit(1.08)};
-  $('#mapUp').onclick=()=>{if(branch!=='0')toggle(branch)};
+  $('#mapReset').onclick=()=>{reading=null;open.clear();open.add('0');branch='0';draw();fit(1.08)};
+  $('#mapUp').onclick=()=>{if(reading)closeCard();else if(branch!=='0')toggle(branch)};
   $('#mapFit').onclick=()=>fit();
   function buttonZoom(next){
    const anchor=nearest();
@@ -257,7 +361,7 @@ const courseMap=(()=>{
   area.onpointerdown=e=>{
    if(e.button!==0)return;
    if(!pointers.size)moved=false;else moved=true;
-   (e.target.closest('.map-node')||area).setPointerCapture(e.pointerId);
+   (e.target.closest('button,a,.map-node')||area).setPointerCapture(e.pointerId);
    pointers.set(e.pointerId,point(e));start();
   };
   area.onpointermove=e=>{
@@ -281,9 +385,15 @@ const courseMap=(()=>{
   };
   area.addEventListener('click',e=>{
    if(moved&&e.detail){e.preventDefault();e.stopPropagation();return}
+   const action=e.target.closest('[data-action]')?.dataset.action;
+   if(action){
+    if(action==='close')closeCard();
+    else turnCard(action==='prev'?-1:1);
+    return;
+   }
    if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
-    lastLink=e.target.closest('a.map-node')?.dataset.path;
-    if(lastLink)branch=layout.get(lastLink).parent.key;
+    lastLink=e.target.closest('a')?.closest('.map-node')?.dataset.path;
+    if(lastLink&&lastLink!==cardKey)branch=layout.get(lastLink).parent.key;
    }
    const button=e.target.closest('button.map-node');
    if(button)toggle(button.dataset.path);

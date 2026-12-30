@@ -137,16 +137,28 @@ def tree(parts, guide, meta):
     )
 
 
-def markdown(root):
+def markdown(root, cards):
     """Keep nested details flush left so GitHub does not render them as code."""
-    lines = [f"# {root['title']} · 导图目录", '', f'[打开动态导图 ↗]({PAGES}map)', '']
+    lines = [f"# {root['title']} · 导图目录", '', f'[打开动态导图 ↗]({PAGES}map)', '',
+             '展开概念可直接看公式、直觉和算例。需要推导、代码或练习时，再点「读原文」。', '']
 
     def emit(node):
         title = escape(node['title'], quote=False)
         if 'target' in node:
             label = title.replace('[', '&#91;').replace(']', '&#93;')
             note = '　' + escape(node['note'], quote=False) if 'note' in node else ''
-            lines.append(f"- [{label}]({PAGES}{quote(node['target'])}){note}")
+            url = PAGES + quote(node['target'])
+            card = cards.get(node['target'])
+            if not card:
+                lines.append(f"- [{label}]({url}){note}")
+                return
+            if lines[-1]:
+                lines.append('')
+            lines.extend(['<details>', f'<summary><strong>{title}</strong>{note}</summary>', '',
+                          '$$', card['formula'], '$$', '',
+                          '**直观理解**　' + escape(card['intuition'], quote=False), '',
+                          '**应用例子**　' + escape(card['example'], quote=False), '',
+                          f'[读原文 · {label} ↗]({url})', '', '</details>', ''])
             return
         if lines[-1]:
             lines.append('')
