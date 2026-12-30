@@ -83,6 +83,11 @@ def check_book(work):
     assert len(sections)==14 and len(current)==75
     page=read('index.html')
     _,guide,_=json.JSONDecoder().raw_decode(page.split('const [parts,guide,files]=',1)[1])[0]
+    directory=read('MINDMAP.md')
+    assert directory.count('**核心公式**')==directory.count('**应用例子**')==len(guide['cards'])==99
+    assert '$$' not in directory and 'log(p / (1−p))' in directory
+    for key,card in guide['cards'].items():
+        assert '<math display="block"' in card['formula'] and '#'+key+')' in directory,key
     hours=guide['durations']
     summary=read('source/hours.md')
     budget={k:float(a) for k,a in re.findall(r'^\| \[[^]]+\]\(#(\w+)\) \| ([\d.]+) \|',summary,re.M)}

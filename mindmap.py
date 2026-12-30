@@ -1,6 +1,7 @@
 """Build a shared, answer-free navigation tree for the reader and GitHub."""
 from html import escape
 from urllib.parse import quote
+from xml.etree import ElementTree
 
 PAGES = 'https://alan200107.github.io/quantitative-finance-done-right_zh/#'
 
@@ -137,6 +138,51 @@ def tree(parts, guide, meta):
     )
 
 
+def inline_formula(block):
+    """GitHub may leave TeX unrendered in nested details. Reuse Pandoc's
+    math tree with sub/sup tags, rejecting any unsupported notation.
+    """
+    root = ElementTree.fromstring(block).find('.//{*}semantics')[0]
+
+    def emit(e):
+        tag = e.tag.split('}')[-1]
+        if tag in ('mi', 'mo', 'mn', 'mtext'):
+            value = e.text
+            if value == '*':
+                return '∗'
+            text = escape(value, quote=False)
+            return f' {text} ' if value in ('=', '≤', '≥', '<', '±', '∧', '≠', '⊆') else text
+        if tag == 'mspace':
+            return ' '
+        parts = [emit(c) for c in e]
+        if tag in ('mrow', 'mstyle'):
+            # Parentheses preserve the argument of log and the factor before a sum.
+            for i, child in enumerate(e):
+                if not child.tag.endswith('}mfrac'):
+                    continue
+                if i and parts[i-1].endswith('\u2061'):
+                    parts[i] = '(' + parts[i] + ')'
+                elif i+1 < len(parts) and parts[i+1].startswith(('∑', '∏')):
+                    parts[i] = '(' + parts[i] + ') '
+            return ''.join(parts)
+        if tag == 'mover':
+            return parts[0] + {'‾': '\u0305', '¯': '\u0305', '\u0302': '\u0302'}[parts[1]]
+        if tag == 'msqrt':
+            return '√(' + ''.join(parts) + ')'
+        if tag == 'mfrac':
+            return ' / '.join(f'({s})' if c.tag.endswith('}mrow') else s for c, s in zip(e, parts))
+        if tag in ('msub', 'munder', 'msup', 'msubsup', 'munderover'):
+            out = parts[0]
+            if tag != 'msup':
+                out += f'<sub>{parts[1]}</sub>'
+            if tag not in ('msub', 'munder'):
+                out += f'<sup>{parts[-1]}</sup>'
+            return out + (' ' if tag.startswith('munder') else '')
+        raise ValueError(f'无法转换复习卡公式 {tag}')
+
+    return emit(root).replace('\u2061', '')
+
+
 def markdown(root, cards):
     """Keep nested details flush left so GitHub does not render them as code."""
     lines = [f"# {root['title']} · 导图目录", '', f'[打开动态导图 ↗]({PAGES}map)', '',
@@ -155,7 +201,7 @@ def markdown(root, cards):
             if lines[-1]:
                 lines.append('')
             lines.extend(['<details>', f'<summary><strong>{title}</strong>{note}</summary>', '',
-                          '$$', card['formula'], '$$', '',
+                          '**核心公式**　' + card['formula'], '',
                           '**直观理解**　' + escape(card['intuition'], quote=False), '',
                           '**应用例子**　' + escape(card['example'], quote=False), '',
                           f'[读原文 · {label} ↗]({url})', '', '</details>', ''])

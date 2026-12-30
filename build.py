@@ -195,12 +195,15 @@ def build():
         raise ValueError(f"复习卡与小节不符 {sorted(cards.keys() ^ meta['topics'].keys())}")
     # Match the existing hash IDs. Keep reviews out of progress and answer-blind search.
     cards={('s'+k if '.' in k else k):v for k,v in cards.items()}
-    output('MINDMAP.md',mindmap.markdown(guide['map'],cards))
     guide['cards']={k:dict(c,formula=md('$$'+c['formula']+'$$')) for k,c in cards.items()}
     output('assets/map-preview.svg',mindmap.preview(guide['map']))
     # 忽略学习者另存的脚本，只嵌入三份公开基准。
     projects={name:binary('projects/'+name) for name in ('A.py','B.py','C.py')}
     blocks=render()
+    for key,card in cards.items():
+        fragment=guide['cards'][key]['formula'].removeprefix('%%FRAG').removesuffix('%%')
+        card['formula']=mindmap.inline_formula(blocks[int(fragment)])
+    output('MINDMAP.md',mindmap.markdown(guide['map'],cards))
     book=re.sub(r'%%FRAG(\d+)%%',lambda m:dump(blocks[int(m[1])])[1:-1],dump([parts,guide,projects]))
     page=read('assets/template.html').replace('/*STYLE*/',read('assets/site.css')+'\n'+read('assets/map.css')).replace('/*CONTENT*/',book)
     page=page.replace('/*SCRIPTS*/','\n'.join(read('assets/'+f+'.js') for f in ('labs','map','site')))

@@ -32,9 +32,7 @@
 <details>
 <summary><strong>0.1.1 · 简单收益率、基点与加权平均</strong>　一涨一跌时怎样按本金合并？</summary>
 
-$$
-r_p=\sum_i w_i r_i
-$$
+**核心公式**　r<sub>p</sub> = ∑<sub>i</sub> w<sub>i</sub>r<sub>i</sub>
 
 **直观理解**　把同期盈亏金额相加，再除以总本金，就是用期初本金占比 w 加权各股收益率 r。1 bp 等于 0.01%。
 
@@ -47,9 +45,7 @@ $$
 <details>
 <summary><strong>0.1.2 · 复利、对数收益与等比数列</strong>　先涨再跌同一比例，能否回本？</summary>
 
-$$
-\frac{V_T}{V_0}=\prod_{t=1}^T(1+r_t)
-$$
+**核心公式**　V<sub>T</sub> / V<sub>0</sub> = ∏<sub>t = 1</sub><sup>T</sup> (1+r<sub>t</sub>)
 
 **直观理解**　每期都按最新本金计算盈亏，所以跨期要连乘。各期增长倍数都为正时，取对数就能改成相加。
 
@@ -67,9 +63,7 @@ $$
 <details>
 <summary><strong>0.2.1 · 独立性、条件概率与贝叶斯公式</strong>　异常会报警，报警就一定异常吗？</summary>
 
-$$
-P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)}
-$$
+**核心公式**　P(A∣B) = (P(B∣A)P(A)) / (P(B))
 
 **直观理解**　已知报警 B，要在全部报警中找真异常 A。若两者独立，报警后异常的概率仍等于原来的异常率。
 
@@ -82,9 +76,7 @@ $$
 <details>
 <summary><strong>0.2.2 · 随机变量、分布与条件期望</strong>　拥堵时怎样重算平均成交费？</summary>
 
-$$
-E[X\mid A]=\sum_x xP(X=x\mid A)
-$$
+**核心公式**　E[X∣A] = ∑<sub>x</sub> xP(X = x∣A)
 
 **直观理解**　已知下单时的市场状态 A，就按这个状态下各种费用 x 的发生概率重新加权，估算平均费用。
 
@@ -102,9 +94,7 @@ $$
 <details>
 <summary><strong>0.3.1 · 方差、协方差与相关系数</strong>　两个信号等权，相关性怎样影响风险？</summary>
 
-$$
-\sigma_p^2=\frac{\sigma^2(1+\rho)}{2}
-$$
+**核心公式**　σ<sub>p</sub><sup>2</sup> = (σ<sup>2</sup>(1+ρ)) / 2
 
 **直观理解**　两信号等权且各自波动率都是 σ 时，协方差为 ρσ²。相关系数 ρ 越大，等权分散风险的效果越弱。
 
@@ -117,9 +107,7 @@ $$
 <details>
 <summary><strong>0.3.2 · 样本均值、标准误与置信区间</strong>　单日波动与均值误差差在哪？</summary>
 
-$$
-\operatorname{SE}(\bar X)=\frac{\sigma}{\sqrt n}
-$$
+**核心公式**　SE(X̅) = σ / √(n)
 
 **直观理解**　日损益独立同分布且方差有限时，σ 衡量单日波动，标准误衡量换一批 n 天数据后均值的波动。
 
@@ -137,9 +125,7 @@ $$
 <details>
 <summary><strong>0.4.1 · 矩阵、内积与正交投影</strong>　最小二乘的残差与谁正交？</summary>
 
-$$
-X^\top(y-X\hat\beta)=0
-$$
+**核心公式**　X<sup>⊤</sup>(y−Xβ̂) = 0
 
 **直观理解**　最小二乘把目标 y 投影到特征矩阵 X 的列空间。若残差在某列方向仍有分量，沿那一列调整就能减小平方误差。
 
@@ -152,9 +138,7 @@ $$
 <details>
 <summary><strong>0.4.2 · 秩、特征值与二次型</strong>　复制一列收益，哪一方向波动为零？</summary>
 
-$$
-\operatorname{Var}(r_p)=w^\top\Sigma w
-$$
+**核心公式**　Var(r<sub>p</sub>) = w<sup>⊤</sup>Σw
 
 **直观理解**　协方差矩阵 Σ 的二次型给出权重 w 对应的组合方差。若 w 是零特征值的方向，多空波动完全抵消。
 
@@ -172,9 +156,7 @@ $$
 <details>
 <summary><strong>0.5.1 · 导数、积分与边际成本</strong>　多买一股要多付多少？</summary>
 
-$$
-C(b)-C(a)=\int_a^b C'(q)\,dq
-$$
+**核心公式**　C(b)−C(a) = ∫<sub>a</sub><sup>b</sup>C<sup>′</sup>(q) dq
 
 **直观理解**　成本曲线的斜率是边际成本。从 a 股加到 b 股要累加这段区间的边际成本，斜率只给出局部近似。
 
@@ -187,9 +169,7 @@ $$
 <details>
 <summary><strong>0.5.2 · 梯度、凸性与约束最优化</strong>　拆单有上限时怎样找边界解？</summary>
 
-$$
-q^*=\arg\min_{0\le q\le u} C(q)
-$$
+**核心公式**　q<sup>∗</sup> = argmin<sub>0 ≤ q ≤ u</sub> C(q)
 
 **直观理解**　拆单成本是可微凸函数时，先找导数为零的点。若它超过上限 u，最优首批数量就在上限。
 
@@ -235,9 +215,7 @@ $$
 <details>
 <summary><strong>1.1 · 实际持有期与往返费用</strong>　次日开盘才买，隔夜跳涨算谁的？</summary>
 
-$$
-r_{\mathrm{net}}=10^4\left(\frac{P_1}{P_0}-1\right)-c
-$$
+**核心公式**　r<sub>net</sub> = 10<sup>4</sup>(P<sub>1</sub> / P<sub>0</sub>−1)−c
 
 **直观理解**　按实际买入价 P₀ 和卖出价 P₁ 计算持有期收益，换成基点后扣往返费用 c。成交前的跳涨无法入账。
 
@@ -250,9 +228,7 @@ $$
 <details>
 <summary><strong>1.2 · 净损益期望与盈亏平衡胜率</strong>　胜率六成，为什么仍会亏损？</summary>
 
-$$
-p_*=\frac{\ell+c}{g+\ell}
-$$
+**核心公式**　p<sub>∗</sub> = (ℓ+c) / (g+ℓ)
 
 **直观理解**　赢时毛赚 g，输时毛亏 ℓ，每笔付费 c。让两种结果的加权净收益等于零，就能求出打平胜率。
 
@@ -265,9 +241,7 @@ $$
 <details>
 <summary><strong>1.3 · 条件均值与条件中位数</strong>　平方损失换成绝对损失会怎样？</summary>
 
-$$
-m_2=E[Y\mid X],\,m_1=Q_{0.5}(Y\mid X)
-$$
+**核心公式**　m<sub>2</sub> = E[Y∣X], m<sub>1</sub> = Q<sub>0.5</sub>(Y∣X)
 
 **直观理解**　按下单前已知的 X 分组。平方损失对大误差惩罚更重，选组内均值。绝对损失选组内中位数，即 50% 分位数。
 
@@ -280,9 +254,7 @@ $$
 <details>
 <summary><strong>1.4 · 空仓基准、参与率与净收益</strong>　按每笔成交还是每次机会算？</summary>
 
-$$
-\bar r_{\mathrm{all}}=\frac{1}{N}\sum_{i=1}^N a_i(Y_i-c)
-$$
+**核心公式**　r̅<sub>all</sub> = (1 / N) ∑<sub>i = 1</sub><sup>N</sup> a<sub>i</sub>(Y<sub>i</sub>−c)
 
 **直观理解**　按固定本金计算，成交时 a 为 1，净额为毛损益 Y 减费用 c。空仓跳过时 a 为 0，仍计入机会总数 N。
 
@@ -295,9 +267,7 @@ $$
 <details>
 <summary><strong>1.5 · 组别未知时的全期望公式</strong>　属于 A 组的概率和交易胜率有何不同？</summary>
 
-$$
-E[Y\mid q]=q\mu_A+(1-q)\mu_B
-$$
+**核心公式**　E[Y∣q] = qμ<sub>A</sub>+(1−q)μ<sub>B</sub>
 
 **直观理解**　q 表示下单时属于 A 组的概率，和胜率要分开。若给定组别后 q 不再影响毛均值，就按两组概率加权。
 
@@ -329,9 +299,7 @@ $$
 <details>
 <summary><strong>2.1 · 特征可见时点与标签成熟时点</strong>　财报已公开，尚未入库，能用吗？</summary>
 
-$$
-\max(t_{\mathrm{pub}},t_{\mathrm{in}})<t_{\mathrm{score}}
-$$
+**核心公式**　max(t<sub>pub</sub>,t<sub>in</sub>) &lt; t<sub>score</sub>
 
 **直观理解**　同刻顺序不明时，发布和入库都须早于打分。重训还要等标签可见，且不能用新版财报改写历史输入。
 
@@ -344,9 +312,7 @@ $$
 <details>
 <summary><strong>2.2 · SQL 左连接与版本去重</strong>　按今天的名单回测，会有幸存者偏差吗？</summary>
 
-$$
-v_i^*=\max\{v:t_v<t_i\}
-$$
+**核心公式**　v<sub>i</sub><sup>∗</sup> = max{v:t<sub>v</sub> &lt; t<sub>i</sub>}
 
 **直观理解**　以当日名单左连接，避免漏掉后来退市的股票。按决策取截止前可见的最高版本完整快照，缺报也留行。
 
@@ -359,9 +325,7 @@ $$
 <details>
 <summary><strong>2.3 · 持有期与标签可用日</strong>　次日入场，持有五天，何时能训练？</summary>
 
-$$
-y_t=\frac{O_{t+6}}{O_{t+1}}-1
-$$
+**核心公式**　y<sub>t</sub> = O<sub>t+6</sub> / O<sub>t+1</sub>−1
 
 **直观理解**　第 t 日收盘打分，次日开盘价 O 入场。持有五个开盘到开盘的区间，离场价入库后才有完整标签。
 
@@ -374,9 +338,7 @@ $$
 <details>
 <summary><strong>2.4 · 扩展窗与滚动窗验证</strong>　验证期选窗后，何时能用新标签重训？</summary>
 
-$$
-\hat y_k=\frac{1}{k}\sum_{j=m-k+1}^{m}y_j
-$$
+**核心公式**　ŷ<sub>k</sub> = (1 / k) ∑<sub>j = m−k+1</sub><sup>m</sup> y<sub>j</sub>
 
 **直观理解**　按时间排好 m 个已成熟标签。扩展窗取全部，滚动窗取最近 k 个。选窗和重训都只能看当时已成熟的标签。
 
@@ -389,9 +351,7 @@ $$
 <details>
 <summary><strong>2.5 · 标准化泄漏与未来扰动测试</strong>　改动未来值，历史预测应否变化？</summary>
 
-$$
-z_t=\frac{x_t-\mu_{\mathrm{train}}}{\sigma_{\mathrm{train}}}
-$$
+**核心公式**　z<sub>t</sub> = (x<sub>t</sub>−μ<sub>train</sub>) / σ<sub>train</sub>
 
 **直观理解**　均值和标准差只从训练窗估计。把未来值大幅改写，再查过去的标准分与预测是否保持不变。
 
@@ -423,9 +383,7 @@ $$
 <details>
 <summary><strong>3.1 · Rank IC（Spearman 秩相关）</strong>　遇到并列或全同分，怎样算秩相关？</summary>
 
-$$
-\mathrm{IC}_{\mathrm{rank}}=\operatorname{Corr}(R_x,R_y)
-$$
+**核心公式**　IC<sub>rank</sub> = Corr(R<sub>x</sub>,R<sub>y</sub>)
 
 **直观理解**　先按股票配对得分与收益，再求两列名次的相关。并列取平均名次，任一列全同分时相关无定义。
 
@@ -438,9 +396,7 @@ $$
 <details>
 <summary><strong>3.2 · 带截距的最小二乘回归（OLS）</strong>　得分多一分，收益多多少 bp？</summary>
 
-$$
-\hat b=\frac{\operatorname{Cov}(x,y)}{\operatorname{Var}(x)}
-$$
+**核心公式**　b̂ = (Cov(x,y)) / (Var(x))
 
 **直观理解**　带截距且等权时，斜率衡量得分 x 多一分，拟合收益 y 相差多少。得分须有变动，协方差和方差用相同分母。
 
@@ -453,9 +409,7 @@ $$
 <details>
 <summary><strong>3.3 · 行业固定效应与组内去均值</strong>　全市场斜率为正，行业内为何能为负？</summary>
 
-$$
-y_i-\bar y_g=\hat b(x_i-\bar x_g)+\hat e_i
-$$
+**核心公式**　y<sub>i</sub>−y̅<sub>g</sub> = b̂(x<sub>i</sub>−x̅<sub>g</sub>)+ê<sub>i</sub>
 
 **直观理解**　每个行业 g 有自己的截距。把得分和收益都减去行业均值，斜率只看同行内部的差异，排除行业间的均值差。
 
@@ -468,9 +422,7 @@ $$
 <details>
 <summary><strong>3.4 · 全市场与行业内多空组合</strong>　按得分选股，怎么对齐两组敞口？</summary>
 
-$$
-r_p=\sum_i w_i y_i
-$$
+**核心公式**　r<sub>p</sub> = ∑<sub>i</sub> w<sub>i</sub>y<sub>i</sub>
 
 **直观理解**　高分做多，低分做空。用带正负号的权重 w 乘收益 y。比较时对齐多空金额和持股数，行业中性还要求行业净额为零。
 
@@ -483,9 +435,7 @@ $$
 <details>
 <summary><strong>3.5 · 逐日截面排名与跨日汇总</strong>　把不同日期混排会改变结论吗？</summary>
 
-$$
-\overline{\mathrm{IC}}=\frac{1}{T}\sum_{t=1}^T\mathrm{IC}_t
-$$
+**核心公式**　IC̅ = (1 / T) ∑<sub>t = 1</sub><sup>T</sup> IC<sub>t</sub>
 
 **直观理解**　只能在当天的股票之间选股，所以先算每天的 Rank IC，再对有效日期取均值。跨日混排会混入市场整体变化。
 
@@ -522,9 +472,7 @@ $$
 <details>
 <summary><strong>4.1 · 同日配对与差值方差</strong>　比较误差时，协方差起什么作用？</summary>
 
-$$
-s_D^2=s_A^2+s_B^2-2s_{AB}
-$$
+**核心公式**　s<sub>D</sub><sup>2</sup> = s<sub>A</sub><sup>2</sup>+s<sub>B</sub><sup>2</sup>−2s<sub>AB</sub>
 
 **直观理解**　按资产、时点和标签区间配对后，取两模型绝对误差之差 D＝A−B。协方差项扣除了同日共同波动。
 
@@ -537,9 +485,7 @@ $$
 <details>
 <summary><strong>4.2 · 小样本均值的 t 置信区间</strong>　假设四天的差值独立、同分布且正态</summary>
 
-$$
-\bar D\pm t_{0.975,n-1}\frac{s_D}{\sqrt n}
-$$
+**核心公式**　D̅ ± t<sub>0.975,n−1</sub>s<sub>D</sub> / √(n)
 
 **直观理解**　假设 n 天的配对差值独立同分布且正态。总体方差未知，用样本标准差和 t 分位数构造双侧 95% 置信区间。
 
@@ -552,9 +498,7 @@ $$
 <details>
 <summary><strong>4.3 · 重叠窗口与重复计权</strong>　七天滚出三个五日和，哪天权重最大？</summary>
 
-$$
-\bar Y=\frac{1}{m}\sum_j c_j r_j
-$$
+**核心公式**　Y̅ = (1 / m) ∑<sub>j</sub> c<sub>j</sub>r<sub>j</sub>
 
 **直观理解**　固定本金下，把 m 个窗口的损益和取平均。第 j 天损益 r 被用到几次，就按几次计权，次数记为 c。
 
@@ -569,9 +513,7 @@ $$
 <details>
 <summary><strong>4.4 · 标准误修正与有效样本量</strong>　日损益独立，重叠窗口也独立吗？</summary>
 
-$$
-n_{\mathrm{eff}}=\frac{m^2h}{\sum_j c_j^2}
-$$
+**核心公式**　n<sub>eff</sub> = (m<sup>2</sup>h) / (∑<sub>j</sub> c<sub>j</sub><sup>2</sup>)
 
 **直观理解**　日损益独立同方差时，m 个 h 日和共用的每一天都要按出现次数 c 的平方计入方差，再按同等精度折算独立窗口数。
 
@@ -584,9 +526,7 @@ $$
 <details>
 <summary><strong>4.5 · 分块自助法（Block Bootstrap）</strong>　如何保留配对关系和短期依赖？</summary>
 
-$$
-\widehat{\mathrm{SE}}=\operatorname{sd}(\bar D_1^*,\ldots,\bar D_B^*)
-$$
+**核心公式**　SÊ = sd(D̅<sub>1</sub><sup>∗</sup>,…,D̅<sub>B</sub><sup>∗</sup>)
 
 **直观理解**　差值序列近似平稳、依赖随间隔减弱时，有放回抽连续日期块。每次拼回原长度，取 B 次重抽均值的样本标准差。
 
@@ -618,9 +558,7 @@ $$
 <details>
 <summary><strong>5.1 · 整体误报率（FWER）与最小 p 值</strong>　百次尝试，误报概率与期望条数有何不同？</summary>
 
-$$
-P(p_{\min}\le u)=1-(1-u)^m
-$$
+**核心公式**　P(p<sub>min</sub> ≤ u) = 1−(1−u)<sup>m</sup>
 
 **直观理解**　m 个零假设全成立，且 p 值独立、均匀时，用 1 减去全部高于门槛 u 的概率，就得到至少误报一次的概率。
 
@@ -633,9 +571,7 @@ $$
 <details>
 <summary><strong>5.2 · 候选计数与试验登记</strong>　窗口、清洗、阈值到底试过几种？</summary>
 
-$$
-m=n_w n_c n_q
-$$
+**核心公式**　m = n<sub>w</sub>n<sub>c</sub>n<sub>q</sub>
 
 **直观理解**　窗口、清洗方法和阈值的每种组合都有机会入选时，候选数按乘法算。落选和失败的版本也要登记。
 
@@ -648,9 +584,7 @@ $$
 <details>
 <summary><strong>5.3 · 并集上界与 Bonferroni 校正</strong>　候选相关时怎样控制整体误报？</summary>
 
-$$
-u=\alpha/m
-$$
+**核心公式**　u = α/m
 
 **直观理解**　给预定的 m 个检验平分预算 α。只要 p 值有效，误报概率相加就能给出整体误报率的上界，无需假设相互独立。
 
@@ -663,9 +597,7 @@ $$
 <details>
 <summary><strong>5.4 · 相关策略的最大值模拟</strong>　共同冲击怎样改变择优偏差？</summary>
 
-$$
-Z_j=\sqrt{\rho}\,U+\sqrt{1-\rho}\,E_j
-$$
+**核心公式**　Z<sub>j</sub> = √(ρ) U+√(1−ρ) E<sub>j</sub>
 
 **直观理解**　用独立标准正态冲击模拟无信号的策略。U 是共同冲击，E 是各自的冲击。每轮取最高分，重现挑赢家的过程。
 
@@ -678,9 +610,7 @@ $$
 <details>
 <summary><strong>5.5 · 冻结基准与留出检验</strong>　扣费后怎样的结果会推翻策略？</summary>
 
-$$
-d_t=r_t-c_t-b_t
-$$
+**核心公式**　d<sub>t</sub> = r<sub>t</sub>−c<sub>t</sub>−b<sub>t</sub>
 
 **直观理解**　用策略毛收益 r 扣去费用 c，再减基准净收益 b。看留出期前就要选好基准，并写清净差区间和回撤怎样才算通过。
 
@@ -717,9 +647,7 @@ $$
 <details>
 <summary><strong>6.1 · 价差、对冲比例与协整直觉</strong>　两条上涨的价格能形成平稳价差吗？</summary>
 
-$$
-S_t=A_t-a-bB_t
-$$
+**核心公式**　S<sub>t</sub> = A<sub>t</sub>−a−bB<sub>t</sub>
 
 **直观理解**　若两股价格不平稳、一阶差分平稳，且按固定比例 b 组成的价差平稳，就有协整关系。截距 a 定位偏离。
 
@@ -732,9 +660,7 @@ $$
 <details>
 <summary><strong>6.2 · AR(1) 均值回复与多步预测</strong>　晚一期入场，预期毛利能否覆盖费用？</summary>
 
-$$
-E_t[S_{t+h}]=\phi^h S_t
-$$
+**核心公式**　E<sub>t</sub>[S<sub>t+h</sub>] = ϕ<sup>h</sup>S<sub>t</sub>
 
 **直观理解**　在无截距的 AR(1) 中，若冲击的条件均值为零且 φ 的绝对值小于 1，价差预测逐步趋零。算收益只算入场以后的变化。
 
@@ -747,9 +673,7 @@ $$
 <details>
 <summary><strong>6.3 · 两状态冲击与条件方差</strong>　冲击方向随机，为什么会有波动聚集？</summary>
 
-$$
-h_{t+1}=E_t[\epsilon_{t+1}^2]
-$$
+**核心公式**　h<sub>t+1</sub> = E<sub>t</sub>[ϵ<sub>t+1</sub><sup>2</sup>]
 
 **直观理解**　给定历史，若冲击的符号正负等概率且与幅度独立，条件均值为零。大幅波动容易延续时，条件方差 h 也会持续偏高。
 
@@ -762,9 +686,7 @@ $$
 <details>
 <summary><strong>6.4 · GARCH(1,1) 型方差递推</strong>　固定参数下，冲击何时影响仓位？</summary>
 
-$$
-h_{t+1}=\omega+\alpha\epsilon_t^2+\beta h_t
-$$
+**核心公式**　h<sub>t+1</sub> = ω+αϵ<sub>t</sub><sup>2</sup>+βh<sub>t</sub>
 
 **直观理解**　明日方差由基准项、今日冲击平方和原方差预报加权得到。收盘后才看到的冲击，只能用来调整之后的仓位。
 
@@ -777,9 +699,7 @@ $$
 <details>
 <summary><strong>6.5 · 均值与方差预测的样本外评分</strong>　比较方差预测为何要共用残差？</summary>
 
-$$
-L_t=(h_t-\epsilon_t^2)^2
-$$
+**核心公式**　L<sub>t</sub> = (h<sub>t</sub>−ϵ<sub>t</sub><sup>2</sup>)<sup>2</sup>
 
 **直观理解**　评价方差预报 h 时，同日共用同一均值模型的残差 ε，才能隔离方差算法的影响。预报必须先于当期结果。
 
@@ -811,9 +731,7 @@ $$
 <details>
 <summary><strong>7.1 · 协方差矩阵与组合方差</strong>　逐日组合收益能否复核二次型？</summary>
 
-$$
-\sigma_p^2=w^\top\Sigma w
-$$
+**核心公式**　σ<sub>p</sub><sup>2</sup> = w<sup>⊤</sup>Σw
 
 **直观理解**　协方差矩阵 Σ 记录各资产怎样一起波动。每天按同一权重 w 合成收益，再算样本方差，可独立核对矩阵计算。
 
@@ -826,9 +744,7 @@ $$
 <details>
 <summary><strong>7.2 · 等相关模型与半正定性</strong>　等权持股再多，风险下限在哪？</summary>
 
-$$
-\sigma_p^2=\sigma^2(\rho+\tfrac{1-\rho}{n})
-$$
+**核心公式**　σ<sub>p</sub><sup>2</sup> = σ<sup>2</sup>(ρ+(1−ρ) / n)
 
 **直观理解**　n 只等权股票波动率同为 σ，两两相关系数同为 ρ。正相关带来的共同风险难以分散。半正定要求任何组合方差都非负。
 
@@ -841,9 +757,7 @@ $$
 <details>
 <summary><strong>7.3 · 等权、等风险贡献与最小方差</strong>　两只不相关资产该怎样分配资金？</summary>
 
-$$
-w_A^*=\frac{\sigma_B^2}{\sigma_A^2+\sigma_B^2}
-$$
+**核心公式**　w<sub>A</sub><sup>∗</sup> = σ<sub>B</sub><sup>2</sup> / (σ<sub>A</sub><sup>2</sup>+σ<sub>B</sub><sup>2</sup>)
 
 **直观理解**　两资产均有波动且不相关，满仓只做多时，最小方差权重与各自方差成反比。若要求风险贡献相同，权重与波动率成反比。
 
@@ -856,9 +770,7 @@ $$
 <details>
 <summary><strong>7.4 · 仓位上限与行业敞口</strong>　多头查满仓，多空查总额和净额</summary>
 
-$$
-N=\sum_i w_i,\quad G=\sum_i\lvert w_i\rvert
-$$
+**核心公式**　N = ∑<sub>i</sub> w<sub>i</sub>, G = ∑<sub>i</sub> |w<sub>i</sub>|
 
 **直观理解**　先查单股上限。满仓只做多时权重和为 1。多空组合要分开查净敞口 N 和总敞口 G，还要逐行业加总权重。
 
@@ -871,9 +783,7 @@ $$
 <details>
 <summary><strong>7.5 · 协方差收缩与调仓成本</strong>　估计只变一点，最优权重为何大变？</summary>
 
-$$
-w_A^*=\frac{b-c}{a+b-2c}
-$$
+**核心公式**　w<sub>A</sub><sup>∗</sup> = (b−c) / (a+b−2c)
 
 **直观理解**　a、b 为方差，c 为协方差。分母为正时求满仓最小方差解，只做多再限于 0 到 1。若分母为零，各配置方差相同。
 
@@ -905,9 +815,7 @@ $$
 <details>
 <summary><strong>8.1 · 权重漂移、双边换手与现金约束</strong>　从手上股数反推订单与费用</summary>
 
-$$
-T=\frac{\sum_i\lvert Vw_i-q_i p_i\rvert}{V}
-$$
+**核心公式**　T = (∑<sub>i</sub> |Vw<sub>i</sub>−q<sub>i</sub>p<sub>i</sub>|) / V
 
 **直观理解**　目标权重 w 乘当前净值 V，减去手中股数 q 乘现价 p，得到订单金额。买卖都计入换手 T，还要留现金付费。
 
@@ -920,9 +828,7 @@ $$
 <details>
 <summary><strong>8.2 · 临界费率与策略容量</strong>　相对不调仓，增量能否覆盖成本？</summary>
 
-$$
-k_*=\frac{g_{\mathrm{new}}-g_{\mathrm{old}}}{T}
-$$
+**核心公式**　k<sub>∗</sub> = (g<sub>new</sub>−g<sub>old</sub>) / T
 
 **直观理解**　假设不动仓免费，调仓按成交额线性收费。毛收益增量除以双边换手 T，得到能承受的最高费率。放大规模还须检查成交量。
 
@@ -935,9 +841,7 @@ $$
 <details>
 <summary><strong>8.3 · 复利净值与最大回撤</strong>　从哪个历史峰值计算亏损？</summary>
 
-$$
-D_t=1-\frac{V_t}{\max_{s\le t}V_s}
-$$
+**核心公式**　D<sub>t</sub> = 1−V<sub>t</sub> / (max<sub>s ≤ t</sub> V<sub>s</sub>)
 
 **直观理解**　无外部资金流时，净值 V 由逐期收益复利累积。每期都和截至当时的最高净值比较，再取所有回撤 D 的最大值。
 
@@ -950,9 +854,7 @@ $$
 <details>
 <summary><strong>8.4 · 夏普比率与年化条件</strong>　超额收益零波动或自相关时怎么办？</summary>
 
-$$
-\mathrm{SR}=\bar x/s_x
-$$
+**核心公式**　SR = x̅/s<sub>x</sub>
 
 **直观理解**　超额收益 x 的均值除以样本标准差，零波动时无定义。等长各期均值与方差稳定、彼此不相关，才可按期数平方根年化。
 
@@ -965,9 +867,7 @@ $$
 <details>
 <summary><strong>8.5 · 现金、持仓与清仓核账</strong>　核对借券费、滑点和末期成交额</summary>
 
-$$
-V=C+\sum_i q_i p_i
-$$
+**核心公式**　V = C+∑<sub>i</sub> q<sub>i</sub>p<sub>i</sub>
 
 **直观理解**　净值 V 等于现金 C 加带符号的持仓市值。买卖可抵消现金流，计费时成交额取绝对值，清仓后现金应等于净值。
 
@@ -1006,9 +906,7 @@ $$
 <details>
 <summary><strong>M1.1 · 共线性与系数可识别性</strong>　系数变号，预测一定跟着变吗？</summary>
 
-$$
-\hat y=x(\beta_1+\beta_2)
-$$
+**核心公式**　ŷ = x(β<sub>1</sub>+β<sub>2</sub>)
 
 **直观理解**　无截距模型中，两列特征完全相同时，数据最多只能确定系数之和。系数变化很大，两个数据源同步时的预测却可能不变。
 
@@ -1021,9 +919,7 @@ $$
 <details>
 <summary><strong>M1.2 · 岭回归（Ridge）与奇异值</strong>　用训练集标准化后，哪些方向收缩最多？</summary>
 
-$$
-\eta(s)=\frac{s^2}{s^2+\lambda}
-$$
+**核心公式**　η(s) = s<sup>2</sup> / (s<sup>2</sup>+λ)
 
 **直观理解**　先用训练集标准化。岭回归在残差平方和上加系数平方惩罚，强度为 λ。奇异值 s 越小，拟合信号保留的比例 η 越低。
 
@@ -1036,9 +932,7 @@ $$
 <details>
 <summary><strong>M1.3 · 交互项与决策树的分裂增益</strong>　树能表示交互，首层增益为何为零？</summary>
 
-$$
-G=S_{\mathrm{parent}}-S_L-S_R
-$$
+**核心公式**　G = S<sub>parent</sub>−S<sub>L</sub>−S<sub>R</sub>
 
 **直观理解**　回归树用叶内误差平方和 S 的下降量 G 衡量分裂收益。两个特征必须合看才有用时，先看其中一个可能完全没有增益。
 
@@ -1056,9 +950,7 @@ $$
 <details>
 <summary><strong>1 · 前推验证（Walk-forward）</strong>　标签何时成熟？开发期如何用 Brier 选型？</summary>
 
-$$
-\mathcal{D}_T=\{i:m_i\le T\}
-$$
+**核心公式**　𝒟<sub>T</sub> = {i:m<sub>i</sub> ≤ T}
 
 **直观理解**　每折只把标签成熟时点 m 不晚于训练时点 T 的样本放进训练集。用开发期各折的样本外预测比较 Brier 均值。
 
@@ -1071,9 +963,7 @@ $$
 <details>
 <summary><strong>2 · 逻辑回归与浅层分类树</strong>　加交互项和让树学习分裂，怎样公平比较？</summary>
 
-$$
-\log\frac{p}{1-p}=b+u x+v y+wxy
-$$
+**核心公式**　log(p / (1−p)) = b+ux+vy+wxy
 
 **直观理解**　逻辑回归加乘积项，让 x 的作用随 y 改变。浅树可通过分裂学到这种关系。用同一批日期、交易名额和费率比较。
 
@@ -1086,9 +976,7 @@ $$
 <details>
 <summary><strong>3 · 未来扰动、重训与留出检验</strong>　锁定候选后，留出期只评估一次</summary>
 
-$$
-\bar g=\frac{3W-6L}{N}\ \mathrm{bp}
-$$
+**核心公式**　g̅ = (3W−6L) / N bp
 
 **直观理解**　改动以后才成熟的标签，过去的预报应不变。锁定模型再重训，留出期只验一次。按本例费率，用胜负笔数独立核对净额。
 
@@ -1103,9 +991,7 @@ $$
 <details>
 <summary><strong>M1.4 · 单次切分与消融实验</strong>　固定四叶树和加性 OLS 差在哪一项？</summary>
 
-$$
-\hat p=\beta_0+\beta_1 a+\beta_2 b+\gamma ab
-$$
+**核心公式**　p̂ = β<sub>0</sub>+β<sub>1</sub>a+β<sub>2</sub>b+γab
 
 **直观理解**　a、b 各取 ±1 时，固定四叶树能给每格单独报胜率。要检验交互项，保留主效应，在同一次切分中比较有无乘积项。
 
@@ -1118,9 +1004,7 @@ $$
 <details>
 <summary><strong>M1.5 · 同覆盖率下的 Brier 与净收益</strong>　每天四选二，误差更低就更赚钱吗？</summary>
 
-$$
-\bar r=\frac{\sum_i a_i r_i}{N}
-$$
+**核心公式**　r̅ = (∑<sub>i</sub> a<sub>i</sub>r<sub>i</sub>) / N
 
 **直观理解**　各模型每天按自己的排名选相同笔数。入选时 a 为 1，否则为 0。净收益 r 已扣费，分母 N 包括所有机会。
 
@@ -1152,9 +1036,7 @@ $$
 <details>
 <summary><strong>M2.1 · Beta–二项模型与胜率收缩</strong>　同为八成胜率，样本量如何影响下单？</summary>
 
-$$
-q=\frac{k+a}{n+a+b}
-$$
+**核心公式**　q = (k+a) / (n+a+b)
 
 **直观理解**　给定稳定胜率后各笔独立。n 笔命中 k 笔，先验给胜负加权 a、b。样本越小，预测越接近先验均值。
 
@@ -1167,9 +1049,7 @@ $$
 <details>
 <summary><strong>M2.2 · 概率校准与 Brier 分数</strong>　预测胜率与实测频率相差几个标准误？</summary>
 
-$$
-\mathrm{BS}=\frac1n\sum_i(p_i-y_i)^2
-$$
+**核心公式**　BS = (1 / n) ∑<sub>i</sub> (p<sub>i</sub>−y<sub>i</sub>)<sup>2</sup>
 
 **直观理解**　Brier 衡量概率 p 与实际胜负 y 的平均平方误差。检验校准时按预测概率分组，比较组内预测均值与命中率。
 
@@ -1182,9 +1062,7 @@ $$
 <details>
 <summary><strong>M2.3 · 筛选偏差与随机对照</strong>　覆盖率减半，改进有多少来自选样？</summary>
 
-$$
-\Delta=\bar r_{\mathrm{sel}}-E[\bar r_{\mathrm{rand}}]
-$$
+**核心公式**　Δ = r̅<sub>sel</sub>−E[r̅<sub>rand</sub>]
 
 **直观理解**　按全部机会算平均净额，跳过时留现金记零。让随机对照也选同样多的交易，差值才能衡量筛选相对随机减仓的贡献。
 
@@ -1197,9 +1075,7 @@ $$
 <details>
 <summary><strong>M2.4 · 反事实标签与成交约束</strong>　没挂出的限价单，能验证成交吗？</summary>
 
-$$
-\hat p_{\mathrm{fill}}=\frac{n_{\mathrm{filled}}}{n_{\mathrm{sent}}}
-$$
+**核心公式**　p̂<sub>fill</sub> = n<sub>filled</sub> / n<sub>sent</sub>
 
 **直观理解**　只在实际发出的订单中统计成交率。未挂单就没有真实队列位置。可以另算纸面价格涨跌，但无法据此断定限价单是否成交。
 
@@ -1212,9 +1088,7 @@ $$
 <details>
 <summary><strong>M2.5 · 标签成熟与停机规则</strong>　排名不变，校准偏差和净额如何预警？</summary>
 
-$$
-\bar p-\bar y\ge 0.25\ \land\ \bar r<0
-$$
+**核心公式**　p̅−y̅ ≥ 0.25  ∧  r̅ &lt; 0
 
 **直观理解**　整批标签到齐后，若平均胜率预报 p 比实际命中率高至少 25 个百分点，且平均每笔净额为负，在下一决策时点暂停。
 
@@ -1252,9 +1126,7 @@ $$
 <details>
 <summary><strong>1 · Python 字典与复合键</strong>　同一证券同一天出现两次怎么办？</summary>
 
-$$
-k=(t,i),\quad n_k\le 1
-$$
+**核心公式**　k = (t,i), n<sub>k</sub> ≤ 1
 
 **直观理解**　日期 t 和证券 i 一起确定一条行情。每个键出现的次数最多为一，写入字典前先查重，避免新值默默覆盖旧值。
 
@@ -1267,9 +1139,7 @@ $$
 <details>
 <summary><strong>2 · pandas 左连接与一对一校验</strong>　缺了收益，哪些持仓仍要保留？</summary>
 
-$$
-N_{\mathrm{out}}=\sum_{k\in L}\max(1,m_k)
-$$
+**核心公式**　N<sub>out</sub> = ∑<sub>k∈L</sub> max(1,m<sub>k</sub>)
 
 **直观理解**　左表持仓键唯一时，右表每个键的匹配数 m 决定输出行数。零匹配也保留一行，多匹配则重复计算持仓。
 
@@ -1282,9 +1152,7 @@ $$
 <details>
 <summary><strong>3 · NumPy 点积与空头权重</strong>　股价下跌时，空头贡献的符号是什么？</summary>
 
-$$
-r_p=w^\top r=\sum_i w_i r_i
-$$
+**核心公式**　r<sub>p</sub> = w<sup>⊤</sup>r = ∑<sub>i</sub> w<sub>i</sub>r<sub>i</sub>
 
 **直观理解**　按证券对齐期初权重和同期收益，再求点积。空头权重为负，股价下跌对账户是正贡献。
 
@@ -1304,9 +1172,7 @@ $$
 <details>
 <summary><strong>1 · 财报发布与入库的双重截止</strong>　修订后，哪天的打分可以改变？</summary>
 
-$$
-\max(t_{\mathrm{pub}},t_{\mathrm{in}})<t_{\mathrm{score}}
-$$
+**核心公式**　max(t<sub>pub</sub>,t<sub>in</sub>) &lt; t<sub>score</sub>
 
 **直观理解**　财报要同时公开且已入库才能打分。这里用严格小于，两个时钟中较慢的那个决定何时可用。
 
@@ -1319,9 +1185,7 @@ $$
 <details>
 <summary><strong>2 · merge_asof 与分组滚动</strong>　shift 和 rolling 怎样避免串股？</summary>
 
-$$
-\bar C_t=\frac{C_{t-3}+C_{t-2}+C_{t-1}}{3}
-$$
+**核心公式**　C̅<sub>t</sub> = (C<sub>t−3</sub>+C<sub>t−2</sub>+C<sub>t−1</sub>) / 3
 
 **直观理解**　财报用 merge_asof 向过去找。价格先补齐交易日，再按证券分组做 shift 和 rolling，三个收盘价都得在打分前可用。
 
@@ -1334,9 +1198,7 @@ $$
 <details>
 <summary><strong>3 · 未来扰动与泄漏测试</strong>　修改一笔报价，验算哪些行应保持不变</summary>
 
-$$
-\varnothing\ne\Delta\subseteq\{(i,t):t\ge t_0\}
-$$
+**核心公式**　⌀ ≠ Δ ⊆ {(i,t):t ≥ t<sub>0</sub>}
 
 **直观理解**　扰动证券 i 的一笔报价，预先确定特征最早可变日。按键对齐，再检查变化行集合 Δ 既非空又不越界。
 
@@ -1358,9 +1220,7 @@ $$
 <details>
 <summary><strong>1 · 中间价与扫单滑点</strong>　和卖一相比，多付的部分有何不同？</summary>
 
-$$
-C_m=Q(a-m)+Q(\bar P-a)
-$$
+**核心公式**　C<sub>m</sub> = Q(a−m)+Q(P̅−a)
 
 **直观理解**　买入 Q 股，卖一价为 a。相对中价 m 的成本，分成跨过半价差和成交均价高于卖一的两部分。实际成交价已包含二者。
 
@@ -1373,9 +1233,7 @@ $$
 <details>
 <summary><strong>2 · 整单期望成本与临界成交率</strong>　排队与立即买入何时打平？</summary>
 
-$$
-p_*=\frac{L}{G+L}
-$$
+**核心公式**　p<sub>∗</sub> = L / (G+L)
 
 **直观理解**　和立即买齐相比，排到省 G，没排到补买多花 L，打平时预期节省等于预期多付。只看成交单会漏掉补买损失。
 
@@ -1388,9 +1246,7 @@ $$
 <details>
 <summary><strong>3 · 成交后中间价与逆向选择</strong>　为什么更容易成交反而可能亏钱？</summary>
 
-$$
-\pi_{\mathrm{buy}}=m'-P
-$$
+**核心公式**　π<sub>buy</sub> = m<sup>′</sup>−P
 
 **直观理解**　买单成交后，用下一刻中价 m′ 减买价 P 检查每股盯市结果。若更容易在下跌前买到，成交率越高未必越好。
 
@@ -1420,9 +1276,7 @@ $$
 <details>
 <summary><strong>1 · 持有期配对与缺失检查</strong>　两张等长账本能按行相减吗？</summary>
 
-$$
-d_{a,b}=r^A_{a,b}-r^B_{a,b}
-$$
+**核心公式**　d<sub>a,b</sub> = r<sub>a,b</sub><sup>A</sup>−r<sub>a,b</sub><sup>B</sup>
 
 **直观理解**　用入场日 a 和退出日 b 联合配对，再减同期净收益。各组先查重复键，再对完整日历，才能抓到双方共同缺失的时期。
 
@@ -1435,9 +1289,7 @@ $$
 <details>
 <summary><strong>2 · 相对净额与最大回撤</strong>　分别与空仓、全市场选股比较</summary>
 
-$$
-D=\max_t\left(1-\frac{V_t}{\max_{0\le j\le t}V_j}\right)
-$$
+**核心公式**　D = max<sub>t</sub> (1−V<sub>t</sub> / (max<sub>0 ≤ j ≤ t</sub> V<sub>j</sub>))
 
 **直观理解**　相对收益逐期扣掉基准净收益。最大回撤另用策略自身净值 V，与截至当期的最高点比较，初始净值也算高点。
 
@@ -1450,9 +1302,7 @@ $$
 <details>
 <summary><strong>3 · 循环分块自助法</strong>　用 63 个持有期评估配对优势</summary>
 
-$$
-\bar d^*=\frac1n\sum_{t=1}^n d_t^*
-$$
+**核心公式**　d̅<sup>∗</sup> = (1 / n) ∑<sub>t = 1</sub><sup>n</sup> d<sub>t</sub><sup>∗</sup>
 
 **直观理解**　先求配对净差，再从随机起点连续抽取一块，到末尾绕回。拼满 n 期取均值，重复后用分位数估计区间，保留块内短期依赖。
 
@@ -1474,9 +1324,7 @@ $$
 <details>
 <summary><strong>1 · 单因子与三因子 OLS</strong>　用 SVD 拟合市场、规模、价值暴露</summary>
 
-$$
-\hat b=X^+y
-$$
+**核心公式**　b̂ = X<sup>+</sup>y
 
 **直观理解**　X 含截距和市场因子，还可加规模与价值。用 SVD 检查列秩并求伪逆 X⁺，再拟合行业超额收益 y。
 
@@ -1489,9 +1337,7 @@ $$
 <details>
 <summary><strong>2 · 异方差与自相关稳健标准误</strong>　近共线时，怎样复核 HC0 与 HAC？</summary>
 
-$$
-V_1=\sum_t z_t^2+\sum_{t=2}^n z_tz_{t-1}
-$$
+**核心公式**　V<sub>1</sub> = ∑<sub>t</sub> z<sub>t</sub><sup>2</sup>+∑<sub>t = 2</sub><sup>n</sup> z<sub>t</sub>z<sub>t−1</sub>
 
 **直观理解**　z 是各月对同一系数的影响。HC0 只算平方和，一阶 Bartlett HAC 再加相邻乘积和。近共线用 SVD 复核。
 
@@ -1504,9 +1350,7 @@ $$
 <details>
 <summary><strong>3 · 月均收益归因与截距 α</strong>　把行业月均超额收益拆成几部分</summary>
 
-$$
-\bar y=\hat\alpha+\sum_j\hat\beta_j\bar f_j
-$$
+**核心公式**　y̅ = α̂+∑<sub>j</sub> β̂<sub>j</sub>f̅<sub>j</sub>
 
 **直观理解**　带截距的最小二乘回归使样本残差均值为零。把同一批月份里每个因子的均值乘以暴露，再加截距，就能核对月均超额收益。
 
@@ -1535,9 +1379,7 @@ $$
 <details>
 <summary><strong>1 · 入选组的概率校准</strong>　复核日有多少条可用标签？</summary>
 
-$$
-g=\frac1n\sum_{i=1}^n(p_i-y_i)
-$$
+**核心公式**　g = (1 / n) ∑<sub>i = 1</sub><sup>n</sup> (p<sub>i</sub>−y<sub>i</sub>)
 
 **直观理解**　只用复核时已成熟且入选的 n 条记录。预报 p 减胜负标签 y 的均值为正，说明这组预报偏高。若 n 为零，暂不评分。
 
@@ -1550,9 +1392,7 @@ $$
 <details>
 <summary><strong>2 · 整批成熟与首次停机回放</strong>　如何避免提前使用尚未揭晓的结果？</summary>
 
-$$
-t\ge\max_{i\in B}m_i
-$$
+**核心公式**　t ≥ max<sub>i∈B</sub> m<sub>i</sub>
 
 **直观理解**　整批 B 中最晚的成熟日 m 到了，才可在信号日 t 检查。平均高估至少 25 个百分点且每笔平均净额为负，才触发暂停。
 
@@ -1565,9 +1405,7 @@ $$
 <details>
 <summary><strong>3 · 分布漂移与停机成本</strong>　配对模拟误停、漏报与检出延迟</summary>
 
-$$
-L=R_{\mathrm{now}}-R_{\mathrm{rule}}
-$$
+**核心公式**　L = R<sub>now</sub>−R<sub>rule</sub>
 
 **直观理解**　模拟突变后，在同一路径上用变化日即停与按规则停机的净额作差，均按全部机会计。区分漏报和晚停，稳定时另算误停。
 
@@ -1601,9 +1439,7 @@ $$
 <details>
 <summary><strong>1 · 单遍扫描与可见最大版本</strong>　旧版迟到，如何保留正确财报？</summary>
 
-$$
-v^*=\max\{v:p_v<t,\ r_v<t\}
-$$
+**核心公式**　v<sup>∗</sup> = max{v:p<sub>v</sub> &lt; t, r<sub>v</sub> &lt; t}
 
 **直观理解**　同一证券、同一报告期的完整快照先查公开时间 p 和接收时间 r，再保留最高可见版本。没有符合者就记缺失。
 
@@ -1616,9 +1452,7 @@ $$
 <details>
 <summary><strong>2 · 滚动均值与窗口边界</strong>　只看过去，如何排除今天？</summary>
 
-$$
-S_{t+1}=S_t+x_t-x_{t-k}
-$$
+**核心公式**　S<sub>t+1</sub> = S<sub>t</sub>+x<sub>t</sub>−x<sub>t−k</sub>
 
 **直观理解**　S 是今天之前 k 行的和。先输出 S 除以 k，再把今天的数加进来、最早的数减出去。每前进一步只需一次加减。
 
@@ -1631,9 +1465,7 @@ $$
 <details>
 <summary><strong>3 · 二项尾概率与重复监控</strong>　批次独立时，多次检查有多大误停风险？</summary>
 
-$$
-P(\text{stop})=1-(1-q)^B
-$$
+**核心公式**　P(stop) = 1−(1−q)<sup>B</sup>
 
 **直观理解**　先由二项分布算单批误停率 q。若 B 个可触发批次独立且误停率相同，用一次都未误停的概率取补集。
 
@@ -1661,9 +1493,7 @@ $$
 <details>
 <summary><strong>T1.1 · 订单簿深度与价格时间优先</strong>　买单跨过多档，成交均价高出中价多少？</summary>
 
-$$
-\bar P=\frac{\sum_i q_iP_i}{\sum_i q_i}
-$$
+**核心公式**　P̅ = (∑<sub>i</sub> q<sub>i</sub>P<sub>i</sub>) / (∑<sub>i</sub> q<sub>i</sub>)
 
 **直观理解**　买入先吃最低卖价，同价按到达先后成交。用每档实际买到的股数 q 加权，才知道整笔买单的均价。
 
@@ -1676,9 +1506,7 @@ $$
 <details>
 <summary><strong>T1.2 · 部分成交与补单成本</strong>　剩余股数按什么价格补齐？</summary>
 
-$$
-C=q(P-m)+(Q-q)(P'-m)
-$$
+**核心公式**　C = q(P−m)+(Q−q)(P<sup>′</sup>−m)
 
 **直观理解**　以决策中价 m 为准。目标 Q 股，按 P 买到 q 股，再按 P′ 补足。用相同的最终股数比较两种方案。
 
@@ -1691,9 +1519,7 @@ $$
 <details>
 <summary><strong>T1.3 · 先进先出与泊松尾概率</strong>　每单一份且无撤单，一秒内能成交吗？</summary>
 
-$$
-f=P(N_T\ge a+1)
-$$
+**核心公式**　f = P(N<sub>T</sub> ≥ a+1)
 
 **直观理解**　前面有 a 份，每笔主动卖单吃一份。无撤单或插队时，时限 T 内到达的卖单数 N 必须超过 a 才轮到自己。
 
@@ -1706,9 +1532,7 @@ $$
 <details>
 <summary><strong>T1.4 · 撤单位置与队列估计</strong>　只看盘口快照，能判断谁离队吗？</summary>
 
-$$
-a'=a-c_{\mathrm{front}}
-$$
+**核心公式**　a<sup>′</sup> = a−c<sub>front</sub>
 
 **直观理解**　自己前方原有 a 份。前方撤单才能让自己前移。盘口总量无法说明撤单位置。
 
@@ -1721,9 +1545,7 @@ $$
 <details>
 <summary><strong>T1.5 · 全期望与未成交条件成本</strong>　排不到时，补买价会不会更贵？</summary>
 
-$$
-E[C]=f\bar C_F+(1-f)\bar C_U
-$$
+**核心公式**　E[C] = fC̅<sub>F</sub>+(1−f)C̅<sub>U</sub>
 
 **直观理解**　用成交率 f 加权两条路径的平均整单成本。未成交路径的成本应按没排到时的补买价格计算，尤其要防上涨时买不到。
 
@@ -1755,9 +1577,7 @@ $$
 <details>
 <summary><strong>T2.1 · 贝叶斯更新与知情交易</strong>　已知成交，知情客户占多少？</summary>
 
-$$
-P(I\mid F)=\frac{P(F\mid I)P(I)}{P(F)}
-$$
+**核心公式**　P(I∣F) = (P(F∣I)P(I)) / (P(F))
 
 **直观理解**　做市商已经成交 F，要在成交人群里估计知情者 I 的占比。知情者更愿接单，来客比例会低估这笔交易的风险。
 
@@ -1770,9 +1590,7 @@ $$
 <details>
 <summary><strong>T2.2 · 似然比与条件独立性</strong>　连续两笔成交，似然比在何时能相乘？</summary>
 
-$$
-O_2=O_0\,L_1L_2
-$$
+**核心公式**　O<sub>2</sub> = O<sub>0</sub> L<sub>1</sub>L<sub>2</sub>
 
 **直观理解**　O 是知情对普通的赔率，L 是两类成交率之比。同一客户类型固定、给定类型后决策独立时，才可直接连乘。
 
@@ -1785,9 +1603,7 @@ $$
 <details>
 <summary><strong>T2.3 · 半价差与逆向选择</strong>　加宽报价后，来成交的客户有何变化？</summary>
 
-$$
-E[\pi\mid F]=s-pd
-$$
+**核心公式**　E[π∣F] = s−pd
 
 **直观理解**　卖出一股赚取半价差 s。若仅知情成交会使中价上涨 d，就要扣去成交后知情概率 p 乘以涨幅。加宽报价也会改变 p。
 
@@ -1800,9 +1616,7 @@ $$
 <details>
 <summary><strong>T2.4 · 库存损益与成交后盯市</strong>　旧仓盈亏、新成交和费用怎样分开？</summary>
 
-$$
-\Delta E=q\Delta m+\Delta q(m'-P)-c
-$$
+**核心公式**　ΔE = qΔm+Δq(m<sup>′</sup>−P)−c
 
 **直观理解**　旧仓 q 随中价涨跌。新成交按新中价 m′ 与成交价 P 的差额盯市，买入时 Δq 为正、卖出为负，最后扣费用 c。
 
@@ -1815,9 +1629,7 @@ $$
 <details>
 <summary><strong>T2.5 · 共同随机数与事件回放</strong>　让两套报价面对同一批潜在订单</summary>
 
-$$
-F_j=\mathbf{1}\{U<p_j\}
-$$
+**核心公式**　F<sub>j</sub> = 𝟏{U &lt; p<sub>j</sub>}
 
 **直观理解**　同一事件让各策略共用一个在 0 到 1 间均匀抽取的随机数 U。各自的成交率 p 决定是否成交，未成交的事件也会影响库存估值。
 
@@ -1849,9 +1661,7 @@ $$
 <details>
 <summary><strong>D1.1 · 欧式看涨期权与 Delta 复制</strong>　两个到期状态要配多少股票和现金？</summary>
 
-$$
-\Delta=\frac{C_u-C_d}{S_u-S_d}
-$$
+**核心公式**　Δ = (C<sub>u</sub>−C<sub>d</sub>) / (S<sub>u</sub>−S<sub>d</sub>)
 
 **直观理解**　两状态下用期权到期支付差除以股价差，得到复制所需股数。再用借贷补齐任一状态的差额，另一状态也会配平。
 
@@ -1864,9 +1674,7 @@ $$
 <details>
 <summary><strong>D1.2 · 风险中性概率与无套利定价</strong>　折现后如何核对复制成本？</summary>
 
-$$
-C_0=\frac{qC_u+(1-q)C_d}{R}
-$$
+**核心公式**　C<sub>0</sub> = (qC<sub>u</sub>+(1−q)C<sub>d</sub>) / R
 
 **直观理解**　无分红二叉树中，选上涨权重 q，使股票按两种终价加权后等于现价乘本息倍数 R。再用同一权重给期权折现。
 
@@ -1879,9 +1687,7 @@ $$
 <details>
 <summary><strong>D1.3 · 看涨看跌平价</strong>　换执行价能否发现看涨、看跌接反？</summary>
 
-$$
-C_0-P_0=S_0-\frac{K}{R}
-$$
+**核心公式**　C<sub>0</sub>−P<sub>0</sub> = S<sub>0</sub>−K / R
 
 **直观理解**　同到期、同执行价 K 的欧式期权，买看涨卖看跌，到期净得股价减 K。无分红、无摩擦时等价于持股并借入 K 的现值。
 
@@ -1894,9 +1700,7 @@ $$
 <details>
 <summary><strong>D1.4 · 三状态与不完全市场</strong>　两种资产还能复制任意支付吗？</summary>
 
-$$
-\Delta S_i+BR=H_i
-$$
+**核心公式**　ΔS<sub>i</sub>+BR = H<sub>i</sub>
 
 **直观理解**　持有 Δ 股和现金 B，存款本息倍数为 R。三种终价对应的支付 H 若不共线，两项资产就无法精确复制。
 
@@ -1909,9 +1713,7 @@ $$
 <details>
 <summary><strong>D1.5 · 二叉树倒推与动态对冲</strong>　中途如何调仓？有手续费还成立吗？</summary>
 
-$$
-V_t=\frac{qV_u+(1-q)V_d}{R}
-$$
+**核心公式**　V<sub>t</sub> = (qV<sub>u</sub>+(1−q)V<sub>d</sub>) / R
 
 **直观理解**　每个节点将下一期价值按风险中性权重加权折现，再重算持股。逐步倒推依赖中途能交易，额外费用会消耗复制资金。
 
