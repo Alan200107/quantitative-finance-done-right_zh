@@ -212,6 +212,11 @@ async function regression() {
       await p.locator('.hero a[href="#panel2"]').click();
       await p.waitForURL('**#panel2');
       await p.locator('#find').click();
+      for (const [term,id] of [['Spearman','s3.1'],['FWER','s5.1'],['GARCH','s6.4'],
+                                ['固定四叶树','sM1.4'],['Walk-forward','train1'],['浅层分类树','train2']]) {
+        await p.locator('#keywords').fill(term);
+        assert.equal(await p.locator('#results a[href="#'+id+'"]').count(),1,term);
+      }
       await p.locator('#keywords').fill('hac_cov');
       await p.locator('#results a[href="#factors2"]').click();
       await p.waitForURL('**#factors2');

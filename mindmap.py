@@ -5,86 +5,135 @@ from urllib.parse import quote
 PAGES = 'https://alan200107.github.io/quantitative-finance-done-right_zh/#'
 
 
-def _link(target, title):
-    return dict(title=title, target=target)
+def _link(target, title, note=None):
+    node = dict(title=title, target=target)
+    if note:
+        node['note'] = note
+    return node
 
 
 def _group(title, *children):
     return dict(title=title, children=list(children))
 
 
-def _section(row):
-    return _link('s' + row['id'], row['id'] + ' · ' + row['title'])
+def _topic(topics, row, step=None):
+    key = row['id']
+    subject, prompt = topics[key]
+    return _link(key if step else 's' + key, f'{step or key} · {subject}', prompt)
 
 
-def _chapter(c):
-    areas = [('quiz', '章前诊断'), ('lab', '数值实验'), ('code', '动手实现与代码下载'),
-             ('drill', '变式练习'), ('work', '工作交付与笔记'), ('mock', '模拟面试')]
-    return _group(
-        c['num'] + ' · ' + c['concept'],
-        _link('ch' + c['n'], '岗位任务 · ' + c['title']),
-        *(_section(row) for unit in c['units'] for row in unit['rows']),
-        _group('练习与交付', *(_link(prefix + c['n'], title) for prefix, title in areas)),
-    )
-
-
-def _topic(part):
-    chapters = part['chs']
-    label = chapters[0]['num'] + '–' + chapters[-1]['num'] + ' · ' + part['title']
-    return _group(label, *map(_chapter, chapters))
-
-
-def _workshop(w):
-    slug = w['slug']
-    items = [_link(slug, '实作导读')]
-    items.extend(_link(u['id'], f"{i} · {u['title']}") for i, u in enumerate(w['units'], 1))
+def _workshop(guide, topics, slug):
+    w = guide['steps'][slug]
+    titles = {
+        'panel': '时间戳面板与泄漏测试',
+        'pair': '五日模拟账本 · 配对与回撤',
+        'factors': '独立月度归因 · OLS 与 HAC',
+        'train': '先实作 · 四折训练与同成本比较',
+        'monitor': '实作 · 校准、漂移与误停',
+    }
+    items = [_link(slug, '实作导读 · ' + w['title'])]
+    items.extend(_topic(topics, u, i) for i, u in enumerate(w['units'], 1))
     if slug == 'panel':
-        items.append(_link('versions', '迟到旧版对照 · 选做'))
+        items.append(_link('versions', '选做 · 旧版晚到的反例', '最后收到与可见最高版本有何不同？'))
     if slug == 'factors':
-        items.append(_link('data', '复跑真实行业与因子数据'))
-    return _group(w['title'], *items)
+        items.append(_link('data', 'Fama–French 真实月度数据',
+                           '核对版本，与模拟选股账本分开报告'))
+    return _group(titles.get(slug, w['title']), *items)
 
 
-def tree(parts, guide):
-    """Use the same chapter, question and workshop IDs as assets/site.js."""
-    groups = {part['id']: part for part in parts}
+def _chapter(c, meta, workshop):
+    n = c['n']
+    labels = meta['chapters'][n]
+    items = [_link('ch' + n, '岗位任务 · ' + c['title']),
+             _link('quiz' + n, '章前诊断 · 3 题')]
+    for unit in c['units']:
+        for row in unit['rows']:
+            items.append(_topic(meta['topics'], row))
+            if row['id'] == '4.3':
+                items.append(_link('sample', '周报任务 · 复核五日损益区间'))
+            if row['id'] == 'M1.3':
+                # Lock the walk-forward candidate before looking at the C.py example.
+                items.append(workshop('train'))
+    areas = [('lab', '实验'), ('code', '代码'), ('drill', '变式'), ('work', '交付')]
+    items.append(_group('练习与交付',
+                        *(_link(k + n, label + ' · ' + labels[k]) for k, label in areas),
+                        _link('mock' + n, '面试 · ' + c['ask'])))
+    return _group(c['num'] + ' · ' + labels['title'], *items)
+
+
+def tree(parts, guide, meta):
+    """Use the reader's stable IDs. Fail the build on missing or obsolete labels."""
+    chapters = {c['n']: c for part in parts for c in part['chs']}
     math = guide['foundation']
+    topics = meta['topics']
+    ids = {r['id'] for c in [math, *chapters.values()] for u in c['units'] for r in u['rows']}
+    ids.update(u['id'] for w in guide['steps'].values() for u in w['units'])
+    for expected, labels in [(ids, topics), (set(chapters), meta['chapters'])]:
+        if expected != set(labels):
+            raise ValueError(f'请同步 source/map.json 中的编号 {sorted(expected ^ set(labels))}')
+    for key, (subject, prompt) in topics.items():
+        if not subject.strip() or not prompt.strip():
+            raise ValueError(f'导图 {key} 缺少概念或应用提示')
+
+    def workshop(slug):
+        return _workshop(guide, topics, slug)
+
+    def chapter(n):
+        return _chapter(chapters[n], meta, workshop)
+
+    def research(label, *numbers):
+        return _group(label, *(chapter('R' + str(i)) for i in numbers))
+
+    basics = {'0.1': '收益率与复利', '0.2': '概率与条件期望', '0.3': '波动与估计误差',
+              '0.4': '线性代数与投影', '0.5': '微积分与约束优化'}
+    exercises = ['复利与回本涨幅', '抛硬币的二项分布与条件概率', '用贝叶斯公式判断抽到的盒子',
+                 '两个独立均匀变量的最大值', '几何分布与首次正面的等待时间', '零相关能否推出独立',
+                 '复制样本对标准误的影响', '平方损失为何选均值', '重复特征与最小范数解', '有仓位上限的最小方差组合']
+    whiteboard = ['次序统计量与尾积分', '状态递推与等待时间', '随机游走、首次触界与费用']
     return _group(
         'Quant 求职实战',
         _group('入门与学习路线',
                _link('setup', '环境、空白包与首次运行'),
                _link('diagnosis', '数学诊断与免修'),
                _link('roles', '按目标岗位调整顺序'),
-               _link('fast', '第一周快速路线'),
-               _link('quick', '四笔机会 · 独立小交付'),
-               _link('screen', '首次独立编程模拟'),
+               _link('fast', '第一周快速路线 · 12 小时'),
+               _link('quick', '四笔机会 · 版本筛选与扣费'),
+               _link('screen', '首次独立编程模拟 · 40 分钟'),
                _link('lunch', '随机午读与全部 12 节'),
                _link('first', '主线学习顺序'),
                _link('method', '逐章练法与项目安排'),
-               _link('hours', '全书学习预算'),
+               _link('hours', '全书学习预算 · 主线 79 小时'),
                _link('review', '错题、收藏、笔记与记录备份')),
         _group('数学基础',
                _link('ch0', '第 0 章 · 本章导读'),
-               *(_group(u['id'] + ' · ' + u['title'], *map(_section, u['rows']))
-                 for u in math['units']),
+               *(_group(u['id'] + ' · ' + basics[u['id']],
+                        *(_topic(topics, r) for r in u['rows'])) for u in math['units']),
                _group('经典课后题', _link('drill0', '课后题总览'),
-                      *(_link(f'math{i}', f"{i} · {q['title']}")
-                        for i, q in enumerate(math['extra'], 1)))),
-        _group('量化研究', *(_topic(groups[k]) for k in ('research', 'evidence', 'portfolio'))),
-        _group('量化机器学习', *map(_chapter, groups['ml']['chs'])),
-        _group('独立编程实作', _link('tasks', '全部实作'),
-               *map(_workshop, guide['steps'].values())),
+                      *(_link(f'math{i}', f'{i} · {name}')
+                        for i, (name, _) in enumerate(zip(exercises, math['extra'], strict=True), 1)))),
+        _group('量化研究',
+               research('01–03 · 交易决策、数据时点与选股', 1, 2, 3),
+               research('04–05 · 抽样误差与多重检验', 4, 5),
+               research('06–08 · 时序预测、组合与净值', 6, 7, 8)),
+        _group('量化机器学习', chapter('M1'), chapter('M2')),
+        _group('数据与执行实作', _link('tasks', '全部 8 组实作与空白包'),
+               workshop('basics'), workshop('panel'), workshop('execution')),
         _group('项目与面试',
-               _link('sample', '复核周报 · 第 4 章练习'),
-               _link('A', '项目 A · 复核一条选股信号'),
-               _link('audit', '项目 A · 评审清单'),
-               _link('C', '项目 C · 检验模型的可靠性'),
-               _link('B', '项目 B · 回放做市商的订单流（选读）'),
+               _group('A · 选股核账与月度归因',
+                      _link('A', '项目 A · 冻结选股规则与比较基准'),
+                      workshop('pair'),
+                      _link('audit', '评审 · 配对、回撤与行业内打乱得分'),
+                      workshop('factors')),
+               _group('C · 模型监控与停机损失',
+                      _link('C', '项目 C · 区分固定基准和重训模型', '先完成 M1 四折训练与 M2 校准'),
+                      workshop('monitor')),
+               _link('B', '选读 B · 做市报价与库存上限', '同一订单流回放，限仓对回撤有何影响？'),
                _group('概率白板题', _link('board', '白板题总览'),
-                      *(_link(f'board{i}', q['title']) for i, q in enumerate(guide['board'], 4))),
+                      *(_link(f'board{i}', name, q['title'])
+                        for i, (name, q) in enumerate(zip(whiteboard, guide['board'], strict=True), 4))),
+               workshop('coding'),
                _link('interview', '项目汇报与追问')),
-        _group('交易与定价 · 选读',
-               *(_chapter(c) for k in ('trading', 'pricing') for c in groups[k]['chs'])),
+        _group('交易与定价 · 选读', chapter('T1'), chapter('T2'), chapter('D1')),
     )
 
 
@@ -96,7 +145,8 @@ def markdown(root):
         title = escape(node['title'], quote=False)
         if 'target' in node:
             label = title.replace('[', '&#91;').replace(']', '&#93;')
-            lines.append(f"- [{label}]({PAGES}{quote(node['target'])})")
+            note = '　' + escape(node['note'], quote=False) if 'note' in node else ''
+            lines.append(f"- [{label}]({PAGES}{quote(node['target'])}){note}")
             return
         if lines[-1]:
             lines.append('')
@@ -110,6 +160,8 @@ def markdown(root):
     for branch in root['children']:
         emit(branch)
     return '\n'.join(lines)
+
+
 def preview(root):
     """README preview of the same default open branches as a large screen."""
     width, height = 1312, 422

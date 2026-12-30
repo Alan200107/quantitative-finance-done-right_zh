@@ -403,12 +403,19 @@ function showResults(){
      div.querySelectorAll('details').forEach(d=>d.replaceWith(d.querySelector('summary')?.textContent||''));
      return (div.textContent||'').replace(/\s+/g,' ');
    }
+   // Use the same subject and short prompt as the mind map, without indexing solutions.
+   const topics=new Map();
+   function collect(node){
+     if(node.children)node.children.forEach(collect);
+     else if(node.note)topics.set(node.target,node.title+' '+node.note+' ');
+   }
+   collect(guide.map);
    indexCache=chapters.flatMap(c=>rows(c).map(r=>{
-     const text=searchable(r.body);
+     const text=(topics.get('s'+r.id)||'')+searchable(r.body);
      return [r,(c.num+' 第'+c.n.replace(/^R/,'')+'章 '+role[c.role]+' '+c.title+' '+c.concept+' '+r.id+' '+r.title+' '+text).toLowerCase(),text]
    }))
    for(const u of tasks){
-     const text=searchable(u.body);
+     const text=(topics.get(u.id)||'')+searchable(u.body);
      indexCache.push([{id:u.id,question:u.title},(standalone[u.id]+' '+text).toLowerCase(),text]);
    }
  }

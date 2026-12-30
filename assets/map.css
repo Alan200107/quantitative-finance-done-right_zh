@@ -58,7 +58,12 @@ body.mapping{background:#20242b;overflow:hidden}
 .map-node[data-depth="5"],.map-node[data-depth="6"]{--node:#354846;--edge:#abdcc7}
 .map-node[href]{font-weight:450;max-width:316px}
 .map-node[href] .map-copy{padding:10px 14px}
-.map-node[href] svg{color:var(--edge)}
+.map-node[href] svg{color:var(--edge);flex:none}
+.map-node[href] .map-copy:has(.map-topic){padding-block:7px}
+.map-topic{min-width:0;line-height:1.38}
+.map-subject{display:block;font-weight:600}
+.map-subject .num{margin-right:8px;white-space:nowrap}
+.map-example{display:block;margin-top:3px;font-size:13px;color:#d3dce8}
 .map-node[aria-expanded=true] .map-toggle svg{transform:rotate(180deg)}
 .map-toggle{display:grid;place-items:center;flex:0 0 23px;height:23px;border-radius:50%;background:var(--node);color:#f8faff;border:1px solid var(--rim)}
 .map-toggle svg{transition:transform .19s ease}

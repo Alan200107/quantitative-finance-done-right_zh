@@ -113,7 +113,8 @@ const courseMap=(()=>{
     else el.href='#'+node.target;
     const m=node.title.match(/^([MTD]?\d[\d.–]*) · (.+)$/);
     const text=m?`<span class="num">${m[1]}</span><span>${escapeHTML(m[2])}</span>`:escapeHTML(node.title);
-    el.innerHTML=`<span class="map-copy">${level?'':icon}${text}${node.children?'':arrow}</span>`+
+    const caption=node.note?`<span class="map-topic"><span class="map-subject">${text}</span><span class="map-example">${escapeHTML(node.note)}</span></span>`:text;
+    el.innerHTML=`<span class="map-copy">${level?'':icon}${caption}${node.children?'':arrow}</span>`+
         (node.children?`<span class="map-toggle" aria-hidden="true">${chevron}</span>`:'');
     frag.append(el);
     const box={el,key,level,parent,kids:[]};layout.set(key,box);

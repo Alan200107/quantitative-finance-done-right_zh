@@ -48,6 +48,7 @@ async function check(page, width) {
   assert.equal(topics.length, 75);
   assert.equal(units.length, 24);
   const branches = [], leaves = [];
+  const entries = new Map();
   function visit(item, key) {
     assert.ok(item.title.trim(), key);
     if (item.children) {
@@ -56,12 +57,28 @@ async function check(page, width) {
       item.children.forEach((child,i) => visit(child, key + '.' + i));
     } else {
       assert.ok(item.target && !item.target.startsWith('#'), key);
+      assert(!entries.has(item.target), '重复入口 #' + item.target);
+      entries.set(item.target, item);
       leaves.push([key, item.target]);
     }
   }
   visit(root, '0');
   const targets = new Set(leaves.map(([,id]) => id));
-  for (const id of [...topics, ...units]) assert.ok(targets.has(id), '导图缺少 #' + id);
+  assert.equal(targets.size, 234);
+  for (const id of [...topics, ...units]) {
+    assert.ok(entries.get(id)?.note?.trim(), '缺少应用提示 #' + id);
+    if (topics.includes(id)) assert.ok(entries.get(id).title.startsWith(id.slice(1)+' · '), id);
+  }
+  // 先锁定候选，再打开单次切分的案例。月度归因与模拟账本各保留独立入口。
+  function ordered(...ids) {
+    const indices=ids.map(id=>leaves.findIndex(([,target])=>target===id));
+    assert(indices.every((n,i)=>n>=0 && (!i || n>indices[i-1])), ids.join(' → '));
+  }
+  ordered('s4.3','sample','s4.4');
+  ordered('sM1.3','train','train1','train2','train3','sM1.4','sM2.5','C','monitor');
+  ordered('A','pair','audit','factors','data');
+  assert.match(entries.get('sM1.4').note, /固定四叶树/);
+  assert.match(entries.get('train2').title, /逻辑回归.*分类树/);
 
   await reset();
   await hit(at('mapFit'));
@@ -179,6 +196,10 @@ async function check(page, width) {
         assert.equal(await node(child).evaluate(el => el.matches('a') && el.getAttribute('href')), '#' + id, child);
     }
     const count = leaves.length + branches.length;
+    const captions = await page.locator('.map-node[href]').evaluateAll(nodes => nodes.map(e => [
+      e.hash.slice(1), e.querySelector('.map-example')?.textContent || ''
+    ]));
+    for (const [id, note] of captions) assert.equal(note, entries.get(id).note || '', id);
     assert.equal(await page.locator('#mapLines path').count(), count-1);
     const overlaps=await page.locator('.map-node').evaluateAll(nodes=>{
       const boxes=nodes.map(n=>({x:n.offsetLeft,y:n.offsetTop,w:n.offsetWidth,h:n.offsetHeight}));

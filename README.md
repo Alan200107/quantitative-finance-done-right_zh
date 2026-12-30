@@ -6,7 +6,7 @@
 
 [![Quant 求职实战思维导图，点击打开交互版](assets/map-preview.svg)](https://alan200107.github.io/quantitative-finance-done-right_zh/#map)
 
-点击上图，从总标题沿分支逐层展开。再点同一个箭头收起，点末级标题直接阅读。手机可拖动、双指缩放。也可以在 GitHub [逐级展开文字版导图](MINDMAP.md)。
+点击上图，从总标题沿分支逐层展开。再点同一个箭头收起。正文和实作节点上方是概念，下方是应用问题或条件，点击可读原文。按概念查找时也可用教材搜索。手机可拖动、双指缩放。也可以在 GitHub [逐级展开文字版导图](MINDMAP.md)。
 
 **[第一周 12 小时](https://alan200107.github.io/quantitative-finance-done-right_zh/#fast)** · **[40 分钟闭卷模拟与自评](https://alan200107.github.io/quantitative-finance-done-right_zh/#screen)** · **[四笔机会的小交付](https://alan200107.github.io/quantitative-finance-done-right_zh/#quick)** · **[随机午读](https://alan200107.github.io/quantitative-finance-done-right_zh/#lunch)**
 
@@ -128,7 +128,7 @@ python3 projects/B.py        # 在 T2 首次生成，供 B 复用
 
 ## 构建和测试
 
-独立练习、检查器和参考解位于 `practice/`。正文位于 `chapters/`，教学结构、题库与项目说明位于 `source/`，页面和实验位于 `assets/`。改正文中的 Python 代码块后重新构建，自动更新 `examples/` 和 `index.html`。`mindmap.py` 从同一份目录生成网页导图和 `MINDMAP.md`。公式由 Pandoc 编译为 MathML。开发环境使用 Python 3.14、Pandoc 3.10、Node.js 24。
+独立练习、检查器和参考解位于 `practice/`。正文位于 `chapters/`，教学结构、题库与项目说明位于 `source/`，页面和实验位于 `assets/`。改正文中的 Python 代码块后重新构建，自动更新 `examples/` 和 `index.html`。`mindmap.py` 按原小节编号匹配 `source/map.json` 中的概念和应用提示，同步生成网页导图和 `MINDMAP.md`。公式由 Pandoc 编译为 MathML。开发环境使用 Python 3.14、Pandoc 3.10、Node.js 24。
 
 ```sh
 python3 build.py

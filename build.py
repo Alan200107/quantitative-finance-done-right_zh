@@ -182,7 +182,7 @@ def build():
     guide['legacy']=json.loads(read('source/legacy.json'))
     guide['board']=[exercise(x) for x in re.split(r'^### +',read('source/board.md'),flags=re.M)[1:]]
     assert len(guide['board'])==3
-    guide['map']=mindmap.tree(parts,guide)
+    guide['map']=mindmap.tree(parts,guide,json.loads(read('source/map.json')))
     output('MINDMAP.md',mindmap.markdown(guide['map']))
     output('assets/map-preview.svg',mindmap.preview(guide['map']))
     # 忽略学习者另存的脚本，只嵌入三份公开基准。
